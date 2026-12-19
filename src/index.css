@@ -1,0 +1,173 @@
+
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Light theme backgrounds */
+    --bg-primary: #F3F6FC;
+    --bg-elevated: #FFFFFF;
+    --bg-elevated-2: #F8FAFD;
+
+    /* Blue accent */
+    --accent-blue: #1A73E8;
+    --accent-blue-soft: #4285F4;
+
+    /* Text */
+    --text-primary: #202124;
+    --text-secondary: #687385;
+
+    /* Borders */
+    --border-subtle: #E2E8F0;
+
+    /* Additional light theme colors */
+    --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    --card-border: #E1E7EF;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    background-color: var(--bg-primary);
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+      Roboto, sans-serif;
+
+    background-color: #F3F6FC;
+    color: #202124;
+
+    margin: 0;
+    padding: 0;
+
+    min-height: 100vh;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  }
+
+  input,
+  select,
+  textarea {
+    color: #202124;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #929BA9;
+  }
+
+  button {
+    font-family: inherit;
+  }
+}
+
+/* =========================================
+   LIGHT THEME SCROLLBAR
+========================================= */
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F3F6FC;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* =========================================
+   TRADECOMPANION ACCENT GLOW
+========================================= */
+
+@keyframes tcPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(26, 115, 232, 0.20),
+      0 0 18px rgba(138, 180, 248, 0.15);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(26, 115, 232, 0.08),
+      0 0 26px rgba(138, 180, 248, 0.28);
+  }
+}
+
+.tc-pill-glow {
+  animation: tcPulse 3s ease-in-out infinite;
+}
+
+/* =========================================
+   SCANNER LASER ANIMATION
+========================================= */
+
+@keyframes scanLaser {
+  0% {
+    transform: translateY(0%);
+    opacity: 0.9;
+  }
+
+  50% {
+    transform: translateY(210px);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(0%);
+    opacity: 0.9;
+  }
+}
+
+.scan-laser {
+  animation: scanLaser 2.4s ease-in-out infinite;
+}
+
+/* =========================================
+   COMMON LIGHT THEME CARD STYLING
+========================================= */
+
+.tc-card {
+  background: #FFFFFF;
+  border: 1px solid #E1E7EF;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.tc-page {
+  background: #F3F6FC;
+  color: #202124;
+}
+
+.tc-muted {
+  color: #687385;
+}
+
+.tc-input {
+  background: #FFFFFF;
+  color: #202124;
+  border: 1px solid #DCE3ED;
+  border-radius: 10px;
+}
+
+.tc-input:focus {
+  outline: none;
+  border-color: #1A73E8;
+  box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+}
