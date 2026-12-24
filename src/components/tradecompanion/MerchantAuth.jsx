@@ -693,7 +693,7 @@ export default function MerchantAuth({
                     </label>
 
                     <input
-                      type="password"
+                      type="text"
                       value={passcode}
                       maxLength={6}
                       inputMode="numeric"

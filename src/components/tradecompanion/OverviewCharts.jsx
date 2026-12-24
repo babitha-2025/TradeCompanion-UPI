@@ -404,6 +404,46 @@ export default function OverviewCharts({
                 {anomalies.map((anom) => {
                   const isCrit = anom.severity === 'critical';
 
+                  const isLowOrder =
+  /low customer order volume/i.test(anom.title) ||
+  /incoming customer payment/i.test(anom.detail);
+
+const lowOrderMatch = anom.detail.match(
+  /Only\s+(\d+)\s+incoming customer payment\(s\)\s+recorded on\s+(.+?)\s*[—–-]/i
+);
+
+const title = isKn
+  ? isLowOrder
+    ? 'ಗ್ರಾಹಕರ ಆರ್ಡರ್‌ಗಳ ಸಂಖ್ಯೆ ಕಡಿಮೆ'
+    : ({
+        'anom-expense-ratio': 'ಆದಾಯಕ್ಕೆ ಹೋಲಿಸಿದರೆ ಹೆಚ್ಚಿನ ಖರ್ಚು',
+        'anom-aov-drop': 'ಸರಾಸರಿ ಬಿಲ್ ಮೌಲ್ಯದಲ್ಲಿ ಇಳಿಕೆ',
+      }[anom.id] || anom.title.replace('Declining Sales Window Around', 'ಮಾರಾಟ ಕಡಿಮೆಯಾಗುವ ಸಮಯ:'))
+  : anom.title;
+const metric = isKn
+  ? anom.metric
+      .replace(/^Only (\d+) sale(s)? today\.?$/i, 'ಇಂದು ಕೇವಲ $1 ಮಾರಾಟವಾಗಿದೆ.')
+      .replace(' expense ratio', ' ಖರ್ಚಿನ ಪ್ರಮಾಣ')
+      .replace(' vs 14-day baseline', ' 14 ದಿನಗಳ ಸರಾಸರಿಗೆ ಹೋಲಿಸಿದರೆ')
+      .replace(' avg/hr', ' ಗಂಟೆಯ ಸರಾಸರಿ')
+  : anom.metric;
+
+const detail = isKn
+  ? isLowOrder && lowOrderMatch
+    ? `${lowOrderMatch[2]} ರಂದು ಕೇವಲ ${lowOrderMatch[1]} ಗ್ರಾಹಕರ ಪಾವತಿ ದಾಖಲಾಗಿದೆ. ಉತ್ತಮ ದೈನಂದಿನ ಆದಾಯಕ್ಕಾಗಿ ಆರ್ಡರ್‌ಗಳ ಸಂಖ್ಯೆ ಸಾಕಾಗಿಲ್ಲ.`
+    : anom.detail
+        .replace(/^Outflows \((.*?)\) consumed (.*?)% of daily inflows \((.*?)\)\.$/, 'ಒಟ್ಟು ಆದಾಯ $3 ರಲ್ಲಿ $1 ಖರ್ಚಾಗಿದೆ ($2%).')
+        .replace(/^Day AOV \((.*?)\) dropped below your 14-day average \((.*?)\)\.$/, 'ಇಂದಿನ ಸರಾಸರಿ ಬಿಲ್ $1, ಕಳೆದ 14 ದಿನಗಳ ಸರಾಸರಿ $2 ಗಿಂತ ಕಡಿಮೆಯಾಗಿದೆ.')
+        .replace('Python statistical scan flagged sharp hourly dips at', 'ಗಂಟೆವಾರು ವಿಶ್ಲೇಷಣೆಯಲ್ಲಿ ಮಾರಾಟದ ಇಳಿಕೆ ಕಂಡುಬಂದ ಸಮಯಗಳು:')
+  : anom.detail;
+const recommendation = isKn
+  ? isLowOrder
+    ? 'ತ್ವರಿತ UPI ರಿಯಾಯಿತಿಯನ್ನು ನೀಡಿ ಹೆಚ್ಚಿನ ಗ್ರಾಹಕರನ್ನು ಆಕರ್ಷಿಸಿ ಅಥವಾ ಹೆಚ್ಚಿನ ಮಾರಾಟದ ದಾಖಲೆಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ವಿವರವಾದ ವಿಶ್ಲೇಷಣೆಯನ್ನು ಪಡೆಯಿರಿ.'
+    : ({
+        'anom-expense-ratio': 'ಪೂರೈಕೆದಾರರಿಗೆ ಮಾಡುವ ಪಾವತಿಗಳನ್ನು ಎರಡು ಹಂತಗಳಲ್ಲಿ ಮಾಡಿ. ಇದರಿಂದ ದಿನನಿತ್ಯದ ಹಣದ ಲಭ್ಯತೆ ಕಾಪಾಡಬಹುದು.',
+        'anom-aov-drop': 'ಹೆಚ್ಚುವರಿ ಉತ್ಪನ್ನಗಳ ಕಾಂಬೊ ಅಥವಾ ಕನಿಷ್ಠ ಬಿಲ್ ಆಫರ್‌ಗಳನ್ನು ನೀಡಿ. ಇದರಿಂದ ಪ್ರತಿ ಆರ್ಡರ್‌ನ ಮೌಲ್ಯ ಹೆಚ್ಚಿಸಬಹುದು.',
+      }[anom.id] || anom.recommendation.replace('Launch targeted off-peak flash deals around', 'ಮಾರಾಟ ಕಡಿಮೆ ಇರುವ ಸಮಯದಲ್ಲಿ').replace('to recover slow-hour revenue.', 'ವಿಶೇಷ ರಿಯಾಯಿತಿ ಆಫರ್‌ಗಳನ್ನು ನೀಡಿ ಮಾರಾಟ ಹೆಚ್ಚಿಸಿ.'))
+  : anom.recommendation;
                   return (
                     <div
                       key={anom.id}
@@ -415,7 +455,7 @@ export default function OverviewCharts({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <h4 className="text-xs font-bold leading-snug text-[#202124]">
-                          {anom.title}
+                          {title}
                         </h4>
 
                         <span
@@ -425,19 +465,19 @@ export default function OverviewCharts({
                               : 'bg-amber-100 text-amber-700'
                           }`}
                         >
-                          {anom.metric}
+                          {metric}
                         </span>
                       </div>
 
                       <p className="text-xs leading-relaxed text-[#687385]">
-                        {anom.detail}
+                        {detail}
                       </p>
 
                       <div className="rounded-xl border border-[#E1E7EF] bg-white px-3 py-2 text-xs text-[#202124]">
                         <span className="font-semibold text-emerald-700">
                           {isKn ? 'ಪರಿಹಾರ:' : 'What to do:'}
                         </span>{' '}
-                        {anom.recommendation}
+                        {recommendation}
                       </div>
                     </div>
                   );

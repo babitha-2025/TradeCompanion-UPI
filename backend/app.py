@@ -15,7 +15,6 @@ import hashlib
 import hmac
 import re
 import secrets
-import sqlite3
 
 from datetime import datetime
 
@@ -23,7 +22,6 @@ from flask import (
     Flask, jsonify, request, send_from_directory,
     Response, session
 )
-from functools import wraps
 
 from database import (
     DEFAULT_CSV_PATH,
@@ -72,17 +70,17 @@ app.secret_key = os.environ.get(
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.environ.get(
-    "TRADECOMPANION_HTTPS", "false"
-).lower() == "true",
+    SESSION_COOKIE_SECURE=(
+        os.environ.get("TRADECOMPANION_HTTPS", "false").lower() == "true"
+    ),
     PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
 )
+
 
 @app.before_request
 def make_authenticated_sessions_permanent():
     if session.get("role") in ("merchant", "customer"):
         session.permanent = True
-
 
 
 @app.before_request
@@ -115,6 +113,7 @@ def require_merchant_session(merchant_id=None):
 
     return None
 
+
 def require_customer_session():
     if session.get("role") != "customer":
         return jsonify({"error": "Please log in as a customer."}), 401
@@ -125,6 +124,7 @@ def require_customer_session():
 # ============================================================
 # PIN LOGIN BRUTE-FORCE PROTECTION
 # ============================================================
+
 
 def check_pin_rate_limit(conn, endpoint):
     """
@@ -210,10 +210,10 @@ def clear_pin_rate_limit(conn, endpoint):
     conn.commit()
 
 
-
 # ============================================================
 # CUSTOMER PIN SECURITY
 # ============================================================
+
 
 def _hash_customer_pin(pin: str, salt: str = None):
     """Hash a customer PIN using PBKDF2-HMAC-SHA256."""
@@ -272,10 +272,10 @@ def _customer_pin_is_unique(conn, pin: str, exclude_user_id=None) -> bool:
     return True
 
 
-
 # ============================================================
 # MERCHANT PIN SECURITY
 # ============================================================
+
 
 def _hash_merchant_pin(pin, salt=None):
     """Securely hash a merchant PIN using PBKDF2."""
@@ -350,6 +350,7 @@ def _merchant_pin_is_unique(
                 return False
 
     return True
+
 
 def migrate_merchant_pin_storage():
 
@@ -448,6 +449,7 @@ def add_cors_headers(resp):
 # SERIALIZATION
 # ============================================================
 
+
 def _serialize_merchant(conn, row, precomputed_stats=None) -> dict:
 
     mid = row["id"]
@@ -510,6 +512,7 @@ def api_csrf_token():
 # ============================================================
 # HEALTH CHECK
 # ============================================================
+
 
 @app.route("/api/health", methods=["GET"])
 def api_health():
@@ -669,10 +672,10 @@ def api_bootstrap():
         conn.close()
 
 
-
 # ============================================================
 # BANK BALANCE
 # ============================================================
+
 
 @app.route("/api/balance", methods=["POST"])
 def api_update_balance():
@@ -700,7 +703,6 @@ def api_update_balance():
 
     finally:
         conn.close()
-
 
 
 @app.route("/api/merchants/<merchant_id>/balance", methods=["POST"])
@@ -771,10 +773,10 @@ def api_update_merchant_balance(merchant_id):
         conn.close()
 
 
-
 # ============================================================
 # TRANSACTION HISTORY
 # ============================================================
+
 
 @app.route("/api/transactions", methods=["GET"])
 def api_list_transactions():
@@ -878,6 +880,7 @@ def api_list_transactions():
 # ============================================================
 # CREATE TRANSACTION
 # ============================================================
+
 
 @app.route("/api/transactions", methods=["POST"])
 def api_create_transaction():
@@ -1088,6 +1091,7 @@ def api_create_transaction():
 # ============================================================
 # MERCHANT REGISTRATION - SIX DIGIT UNIQUE PIN
 # ============================================================
+
 
 @app.route("/api/merchants/register", methods=["POST"])
 def api_register_merchant():
@@ -1317,6 +1321,7 @@ def api_login_merchant():
 # CUSTOMER SERIALIZATION
 # ============================================================
 
+
 def _serialize_user(row) -> dict:
 
     return {
@@ -1367,7 +1372,6 @@ def api_list_users():
 
     finally:
         conn.close()
-
 
 
 # ============================================================
@@ -1581,6 +1585,7 @@ def api_login_user():
 # OLD 4-DIGIT PIN -> NEW 6-DIGIT PIN
 # ============================================================
 
+
 @app.route("/api/users/upgrade-pin", methods=["POST"])
 def api_upgrade_user_pin():
 
@@ -1694,6 +1699,7 @@ def api_upgrade_user_pin():
 # MERCHANT DASHBOARD
 # ============================================================
 
+
 @app.route("/api/merchants/<merchant_id>/dashboard", methods=["GET"])
 def api_merchant_dashboard(merchant_id):
 
@@ -1728,8 +1734,6 @@ def api_merchant_dashboard(merchant_id):
 
     finally:
         conn.close()
-
-
 
 
 # ============================================================
@@ -1804,10 +1808,10 @@ def api_get_manual_profile(merchant_id):
         conn.close()
 
 
-
 # ============================================================
 # DELETE MANUAL ENTRY
 # ============================================================
+
 
 @app.route(
     "/api/merchants/<merchant_id>/manual-entry/<txn_id>",
@@ -1844,6 +1848,7 @@ def api_delete_manual_entry(merchant_id, txn_id):
 # ============================================================
 # MERCHANT REPORT
 # ============================================================
+
 
 @app.route("/api/merchants/<merchant_id>/report", methods=["GET"])
 def api_merchant_report(merchant_id):
@@ -1950,6 +1955,7 @@ def api_merchant_report(merchant_id):
 # AI STATUS
 # ============================================================
 
+
 @app.route("/api/ai/status", methods=["GET"])
 def api_ai_status():
 
@@ -2016,6 +2022,7 @@ def api_ai_config():
 # TEXT TO SPEECH
 # ============================================================
 
+
 @app.route("/api/tts", methods=["POST"])
 def api_tts():
 
@@ -2045,6 +2052,7 @@ def api_tts():
 # ============================================================
 # AI CHAT HISTORY
 # ============================================================
+
 
 @app.route(
     "/api/merchants/<merchant_id>/chat/history",
@@ -2202,6 +2210,7 @@ def api_chat_history(merchant_id):
 # CLEAR AI CHAT HISTORY
 # ============================================================
 
+
 @app.route(
     "/api/merchants/<merchant_id>/chat/clear",
     methods=["POST"]
@@ -2297,6 +2306,7 @@ def api_chat_clear(merchant_id):
 # ============================================================
 # AI MERCHANT QUESTION
 # ============================================================
+
 
 @app.route(
     "/api/merchants/<merchant_id>/ask",
@@ -2691,6 +2701,7 @@ def api_agent_decision():
 # DATASET MANAGEMENT
 # ============================================================
 
+
 @app.route("/api/dataset/upload", methods=["POST"])
 def api_dataset_upload():
 
@@ -2766,6 +2777,7 @@ def api_dataset_reload():
     finally:
         conn.close()
 
+
 @app.route("/api/dataset/clear", methods=["POST"])
 def api_dataset_clear():
 
@@ -2811,6 +2823,7 @@ def api_dataset_clear():
 # LOGOUT
 # ============================================================
 
+
 @app.route("/api/merchants/logout", methods=["POST"])
 def api_merchant_logout():
     if session.get("role") != "merchant":
@@ -2826,12 +2839,13 @@ def api_user_logout():
         return jsonify({"error": "No customer session found."}), 401
 
     session.clear()
-    return jsonify({"ok": True, "message": "Customer logged out."})    
+    return jsonify({"ok": True, "message": "Customer logged out."})
 
 
 # ============================================================
 # DELETE MERCHANT
 # ============================================================
+
 
 @app.route("/api/merchants/<merchant_id>", methods=["DELETE"])
 def api_delete_merchant(merchant_id):
@@ -2899,6 +2913,7 @@ def api_delete_merchant(merchant_id):
 # ============================================================
 # SERVE REACT FRONTEND
 # ============================================================
+
 
 @app.route("/", defaults={"path": ""})
 @app.route("/<path:path>")

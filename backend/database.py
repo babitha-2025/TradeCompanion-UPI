@@ -21,7 +21,12 @@ MAX_ZIP_FILES = 100
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(BACKEND_DIR)
 
-DB_PATH = os.path.join(BACKEND_DIR, "tradecompanion.db")
+DB_PATH = os.environ.get(
+    "TRADECOMPANION_DB_PATH",
+    os.path.join(BACKEND_DIR, "tradecompanion.db")
+)
+
+os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
 DEFAULT_CSV_PATH = os.path.join(
     PROJECT_ROOT, "data", "upi_transactions_2024.csv"
 )
@@ -594,7 +599,7 @@ def ingest_upi_csv_stream(
         )
 
     batch = []
-    
+
     merchant_stats = {}
 
     min_date = "9999-99-99"
@@ -989,7 +994,6 @@ def ingest_upi_csv_stream(
     conn.commit()
 
     return meta
-
 
 
 def ingest_uploaded_file(

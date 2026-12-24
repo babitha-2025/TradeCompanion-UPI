@@ -227,19 +227,21 @@ export default function UserAuth({ onBack }) {
               {words.pin}
 
               <input
-                type="password"
-                inputMode="numeric"
-                autoComplete="current-password"
-                maxLength={6}
-                value={pin}
-                onChange={(e) =>
-                  setPin(
-                    e.target.value.replace(/\D/g, '').slice(0, 6)
-                  )
-                }
-                placeholder="••••••"
-                className="mt-1 w-full rounded-xl border border-slate-300 p-3 tracking-[0.6em] text-center text-lg"
-              />
+  type="text"
+  defaultValue=""
+  placeholder="Type 123456 here"
+  style={{
+    display: 'block',
+    width: '100%',
+    padding: '15px',
+    border: '2px solid red',
+    background: 'white',
+    color: 'black',
+    pointerEvents: 'auto',
+    position: 'relative',
+    zIndex: 9999
+  }}
+/>
             </label>
 
             <button

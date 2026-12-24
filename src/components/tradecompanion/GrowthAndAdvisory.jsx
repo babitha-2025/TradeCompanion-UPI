@@ -14,6 +14,291 @@ import {
 } from '../../utils/formatters';
 
 import { useApp } from '../../context/AppContext';
+import { INDIAN_FESTIVALS } from '../../data/festivals';
+
+function translateGrowthText(value, isKannada) {
+  if (!value) return '';
+
+  const text = String(value);
+
+  if (!isKannada) return text;
+
+  const exact = {
+    'Inventory Restock Allocation': 'ದಾಸ್ತಾನು ಮರುಪೂರೈಕೆ ಹಂಚಿಕೆ',
+    'Tax & Contingency Buffer': 'ತೆರಿಗೆ ಮತ್ತು ತುರ್ತು ನಿಧಿ',
+    'Working Capital': 'ಕಾರ್ಯನಿರತ ಬಂಡವಾಳ',
+    'Surplus Allocation': 'ಉಳಿಕೆ ಹಣದ ಹಂಚಿಕೆ',
+    'Healthy Surplus': 'ಉತ್ತಮ ಹಣಕಾಸಿನ ಉಳಿಕೆ',
+    'Tight Margin': 'ಕಡಿಮೆ ಲಾಭದ ಅಂತರ',
+    'Deficit Watch': 'ಹಣಕಾಸಿನ ಕೊರತೆಯ ಎಚ್ಚರಿಕೆ',
+    'Liquidity Deficit Watch': 'ಹಣದ ಕೊರತೆಯ ಎಚ್ಚರಿಕೆ',
+    'Liquidity Alert': 'ನಗದು ಹರಿವಿನ ಎಚ್ಚರಿಕೆ',
+    'Target Tracking': 'ಗುರಿ ಮೇಲ್ವಿಚಾರಣೆ',
+    'Daily Target Gap Recovery': 'ದೈನಂದಿನ ಗುರಿ ಕೊರತೆ ಸರಿಪಡಿಸುವಿಕೆ',
+    'Tighten Short-Term Outflows': 'ಅಲ್ಪಾವಧಿಯ ಹಣದ ಹೊರಹರಿವನ್ನು ನಿಯಂತ್ರಿಸಿ',
+    'Low Customer Order Volume': 'ಗ್ರಾಹಕರ ಆರ್ಡರ್‌ಗಳ ಸಂಖ್ಯೆ ಕಡಿಮೆ',
+    'No upcoming cultural or seasonal suggestions available.':
+      'ಮುಂದಿನ ಸಾಂಸ್ಕೃತಿಕ ಅಥವಾ ಋತುಮಾನಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಸಲಹೆಗಳು ಲಭ್ಯವಿಲ್ಲ.',
+    'Upload Dataset': 'ಡೇಟಾಸೆಟ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ',
+    'Now': 'ಈಗ',
+    'Grocery': 'ದಿನಸಿ',
+    'Retail': 'ಚಿಲ್ಲರೆ ವ್ಯಾಪಾರ',
+    'Christmas': 'ಕ್ರಿಸ್‌ಮಸ್',
+    'New Year': 'ಹೊಸ ವರ್ಷ',
+    'New Year’s Eve': 'ಹೊಸ ವರ್ಷದ ಮುನ್ನಾದಿನ',
+    'New Year\'s Eve': 'ಹೊಸ ವರ್ಷದ ಮುನ್ನಾದಿನ',
+    'Diwali': 'ದೀಪಾವಳಿ',
+    'Dhanteras': 'ಧನತೇರಸ್',
+    'Pongal': 'ಸಂಕ್ರಾಂತಿ',
+    'Makar Sankranti': 'ಮಕರ ಸಂಕ್ರಾಂತಿ',
+    'Ugadi': 'ಯುಗಾದಿ',
+    'Holi': 'ಹೋಳಿ',
+    'Eid': 'ಈದ್',
+    'Eid al-Fitr': 'ಈದ್ ಉಲ್ ಫಿತ್ರ್',
+    'Eid al-Adha': 'ಬಕ್ರೀದ್',
+    'Raksha Bandhan': 'ರಕ್ಷಾಬಂಧನ',
+    'Ganesh Chaturthi': 'ಗಣೇಶ ಚತುರ್ಥಿ',
+    'Navratri': 'ನವರಾತ್ರಿ',
+    'Dussehra': 'ದಸರಾ',
+    'Onam': 'ಓಣಂ',
+    'Christmas Eve': 'ಕ್ರಿಸ್‌ಮಸ್ ಮುನ್ನಾದಿನ',
+    'Good Friday': 'ಗುಡ್ ಫ್ರೈಡೇ',
+  };
+
+  if (exact[text]) return exact[text];
+
+  // Low customer order volume
+  let match = text.match(/^Only (\d+) sale(s)? today\.?$/i);
+
+  if (match) {
+    return `ಇಂದು ಕೇವಲ ${match[1]} ಮಾರಾಟವಾಗಿದೆ.`;
+  }
+
+  match = text.match(
+    /^Only (\d+) incoming customer payment\(s\) recorded on (.+?)\s*[—–-]\s*too few orders for strong daily revenue\.?$/i
+  );
+
+  if (match) {
+    return `${match[1]} ಗ್ರಾಹಕರಿಂದ ಬಂದ ಪಾವತಿಗಳು ಮಾತ್ರ ${match[2]} ರಂದು ದಾಖಲಾಗಿವೆ. ಉತ್ತಮ ದೈನಂದಿನ ಆದಾಯಕ್ಕಾಗಿ ಆರ್ಡರ್‌ಗಳ ಸಂಖ್ಯೆ ಸಾಕಾಗಿಲ್ಲ.`;
+  }
+
+  if (/^Drive more customer footfall/i.test(text)) {
+    return 'ತ್ವರಿತ UPI ರಿಯಾಯಿತಿಯನ್ನು ನೀಡಿ ಹೆಚ್ಚಿನ ಗ್ರಾಹಕರನ್ನು ಆಕರ್ಷಿಸಿ ಅಥವಾ ಹೆಚ್ಚಿನ ಮಾರಾಟದ ದಾಖಲೆಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ವಿವರವಾದ ವಿಶ್ಲೇಷಣೆಯನ್ನು ಪಡೆಯಿರಿ.';
+  }
+
+  if (/^Solution:/i.test(text)) {
+    return `ಪರಿಹಾರ: ${translateGrowthText(text.replace(/^Solution:\s*/i, ''), true)}`;
+  }
+
+  // Inventory allocation
+  match = text.match(
+    /^Allocate ~?40% of today's (.+?) inflow \((.+?)\) to replenish fast-moving (.+?) stock\.?$/i
+  );
+
+  if (match) {
+    return `ಇಂದಿನ ${match[1]} ಹಣದ ಒಳಹರಿವಿನಿಂದ ಸುಮಾರು 40% (${match[2]}) ಅನ್ನು ವೇಗವಾಗಿ ಮಾರಾಟವಾಗುವ ${translateGrowthText(match[3], true)} ದಾಸ್ತಾನು ಮರುಪೂರೈಕೆಗೆ ಬಳಸಿ.`;
+  }
+
+  // Tax and contingency allocation
+  match = text.match(
+    /^Set aside 20% of net cash flow \((.+?)\) for GST & bills, keeping (.+?) as free growth surplus\.?$/i
+  );
+
+  if (match) {
+    return `GST ಮತ್ತು ಬಿಲ್‌ಗಳಿಗಾಗಿ ನಿವ್ವಳ ನಗದು ಹರಿವಿನ 20% (${match[1]}) ಮೀಸಲಿಡಿ. ಉಳಿದ ${match[2]} ಅನ್ನು ವ್ಯಾಪಾರದ ಬೆಳವಣಿಗೆಗಾಗಿ ಉಳಿಸಿ.`;
+  }
+
+  match = text.match(
+    /^Park 20% of net cash flow \((.+?)\) in a liquid reserve for GST\/utility dues, leaving (.+?) free surplus\.?$/i
+  );
+
+  if (match) {
+    return `GST ಮತ್ತು ಉಪಯುಕ್ತತಾ ಬಿಲ್‌ಗಳಿಗಾಗಿ ನಿವ್ವಳ ನಗದು ಹರಿವಿನ 20% (${match[1]}) ಅನ್ನು ಮೀಸಲು ನಿಧಿಯಲ್ಲಿ ಇರಿಸಿ. ${match[2]} ಅನ್ನು ಉಳಿಕೆ ಹಣವಾಗಿ ಇರಿಸಿ.`;
+  }
+
+  // Liquidity deficit watch
+match = text.match(
+  /^Outflows exceeded inflows by (.+?)\. Pause non-urgent payouts until incoming UPI volume recovers\.?$/i
+);
+
+if (match) {
+  return `ಬಂದ ಹಣಕ್ಕಿಂತ ${match[1]} ಹೆಚ್ಚು ಖರ್ಚಾಗಿದೆ. ಹೊಸ UPI ಪಾವತಿಗಳು ಬರುವವರೆಗೆ ತುರ್ತಲ್ಲದ ಪಾವತಿಗಳನ್ನು ನಿಲ್ಲಿಸಿ.`;
+}
+
+  // Negative cash flow
+  match = text.match(
+    /^Net cash flow is negative by (.+?)\. Defer discretionary vendor payouts until incoming UPI collections recover\.?$/i
+  );
+
+  if (match) {
+    return `ನಿವ್ವಳ ನಗದು ಹರಿವು ${match[1]} ರಷ್ಟು ಋಣಾತ್ಮಕವಾಗಿದೆ. UPI ಹಣದ ಒಳಹರಿವು ಸುಧಾರಿಸುವವರೆಗೆ ಅನಗತ್ಯ ಪೂರೈಕೆದಾರರ ಪಾವತಿಗಳನ್ನು ಮುಂದೂಡಿ.`;
+  }
+
+  // Daily target
+  match = text.match(
+    /^You need (.+?) more to hit your (.+?) daily float target\. Focus on evening upsells\.?$/i
+  );
+
+  if (match) {
+    return `ದೈನಂದಿನ ಗುರಿಯನ್ನು ತಲುಪಲು ಇನ್ನೂ ${match[1]} ಅಗತ್ಯವಿದೆ. ಸಂಜೆ ಹೆಚ್ಚುವರಿ ಮಾರಾಟದ ಮೇಲೆ ಗಮನಹರಿಸಿ.`;
+  }
+
+  // Festival and seasonal suggestions
+  match = text.match(/^(.+?) offers?$/i);
+
+  if (match && /discount|reward|festival/i.test(text)) {
+    return `${text.replace(/offers?/i, 'ರಿಯಾಯಿತಿಗಳು')}`;
+  }
+
+  // Festival marketing advice
+  if (/Target your slower/i.test(text)) {
+    return text.replace(
+      /Target your slower (.+?) window with time-bound (.+?) offers\.?/i,
+      'ಕಡಿಮೆ ಮಾರಾಟವಿರುವ $1 ಸಮಯದಲ್ಲಿ $2 ವಿಶೇಷ ರಿಯಾಯಿತಿಗಳನ್ನು ನೀಡಿ.'
+    );
+  }
+
+  if (/Highlight instant QR rewards/i.test(text)) {
+    return 'ಹೆಚ್ಚು ವಹಿವಾಟು ನಡೆಸುವ ಗ್ರಾಹಕರಿಗೆ ತ್ವರಿತ QR ಬಹುಮಾನಗಳನ್ನು ನೀಡಿ ಮತ್ತು ಎರಡೂ ಪಾವತಿ ಆಪ್‌ಗಳನ್ನು ಪ್ರಚಾರ ಮಾಡಿ.';
+  }
+
+  if (/instant QR rewards/i.test(text)) {
+    return 'ತ್ವರಿತ QR ಬಹುಮಾನಗಳನ್ನು ನೀಡಿ.';
+  }
+
+  if (/cross-promoting both apps/i.test(text)) {
+    return 'ಎರಡೂ ಪಾವತಿ ಆಪ್‌ಗಳನ್ನು ಪ್ರಚಾರ ಮಾಡಿ.';
+  }
+
+  // Dynamic category and festival labels
+  if (text.includes(' · ')) {
+    return text
+      .split(' · ')
+      .map((part) => translateGrowthText(part, true))
+      .join(' · ');
+  }
+
+  // Common festival demand drivers
+  const phraseTranslations = {
+    'Gift shopping': 'ಉಡುಗೊರೆ ಖರೀದಿ',
+    'Gifting': 'ಉಡುಗೊರೆ ನೀಡುವುದು',
+    'Family gatherings': 'ಕುಟುಂಬದ ಸಮಾರಂಭಗಳು',
+    'Family celebrations': 'ಕುಟುಂಬದ ಆಚರಣೆಗಳು',
+    'Shopping': 'ಖರೀದಿ',
+    'Food and sweets': 'ಆಹಾರ ಮತ್ತು ಸಿಹಿತಿಂಡಿಗಳು',
+    'Traditional shopping': 'ಸಾಂಪ್ರದಾಯಿಕ ಖರೀದಿ',
+    'Travel': 'ಪ್ರಯಾಣ',
+    'Decorations': 'ಅಲಂಕಾರಗಳು',
+    'Clothing': 'ಬಟ್ಟೆಗಳು',
+    'Electronics': 'ಎಲೆಕ್ಟ್ರಾನಿಕ್ ವಸ್ತುಗಳು',
+    'Festive shopping': 'ಹಬ್ಬದ ಖರೀದಿ',
+    'Religious purchases': 'ಧಾರ್ಮಿಕ ಖರೀದಿಗಳು',
+    'Seasonal demand': 'ಋತುಮಾನಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಬೇಡಿಕೆ',
+    'New Year celebrations': 'ಹೊಸ ವರ್ಷದ ಆಚರಣೆಗಳು',
+    'Christmas shopping': 'ಕ್ರಿಸ್‌ಮಸ್ ಖರೀದಿ',
+    'Food orders': 'ಆಹಾರದ ಆರ್ಡರ್‌ಗಳು',
+  };
+
+  if (phraseTranslations[text]) {
+    return phraseTranslations[text];
+  }
+
+  // English category words
+  const wordTranslations = {
+    Grocery: 'ದಿನಸಿ',
+    Retail: 'ಚಿಲ್ಲರೆ ವ್ಯಾಪಾರ',
+    Food: 'ಆಹಾರ',
+    Clothing: 'ಬಟ್ಟೆ',
+    Electronics: 'ಎಲೆಕ್ಟ್ರಾನಿಕ್ ವಸ್ತುಗಳು',
+    Marketing: 'ಮಾರ್ಕೆಟಿಂಗ್',
+    Inventory: 'ದಾಸ್ತಾನು',
+    Sales: 'ಮಾರಾಟ',
+    Customers: 'ಗ್ರಾಹಕರು',
+    Christmas: 'ಕ್ರಿಸ್‌ಮಸ್',
+    'New Year': 'ಹೊಸ ವರ್ಷ',
+    Diwali: 'ದೀಪಾವಳಿ',
+    Dhanteras: 'ಧನತೇರಸ್',
+    Pongal: 'ಸಂಕ್ರಾಂತಿ',
+    Ugadi: 'ಯುಗಾದಿ',
+  };
+
+
+  if (wordTranslations[text]) {
+    return wordTranslations[text];
+  }
+
+  // High Outflow-to-Inflow Ratio
+  if (text === 'High Outflow-to-Inflow Ratio') {
+    return 'ಒಳಹರಿವಿಗೆ ಹೋಲಿಸಿದರೆ ಹೆಚ್ಚಿನ ವೆಚ್ಚದ ಪ್ರಮಾಣ';
+  }
+
+  match = text.match(/^(\d+%) expense ratio$/i);
+  if (match) {
+    return `${match[1]} ವೆಚ್ಚದ ಪ್ರಮಾಣ`;
+  }
+
+  match = text.match(
+    /^Outflows \(₹([\d,]+)\) consumed (\d+%) of daily inflows \(₹([\d,]+)\)\.?$/i
+  );
+  if (match) {
+    return `ಹೊರಹರಿವು (₹${match[1]}) ದೈನಂದಿನ ಒಳಹರಿವಿನ (₹${match[3]}) ${match[2]} ರಷ್ಟು ಬಳಸಿದೆ.`;
+  }
+
+  if (text === 'Stagger supplier payouts across two settlement cycles to preserve daily working float.') {
+    return 'ದೈನಂದಿನ ಕಾರ್ಯಾಚರಣೆಗೆ ಅಗತ್ಯವಾದ ಹಣವನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲು ಪೂರೈಕೆದಾರರ ಪಾವತಿಗಳನ್ನು ಎರಡು ಹಂತಗಳಲ್ಲಿ ಮಾಡಿ.';
+  }
+
+  // Shrinking Average Order Value
+  if (text === 'Shrinking Average Order Value (AOV)') {
+    return 'ಸರಾಸರಿ ಆರ್ಡರ್ ಮೌಲ್ಯ (AOV) ಕಡಿಮೆಯಾಗುತ್ತಿದೆ';
+  }
+
+  match = text.match(/^(-?\d+%) vs 14-day baseline$/i);
+  if (match) {
+    return `14 ದಿನಗಳ ಸರಾಸರಿಗೆ ಹೋಲಿಸಿದರೆ ${match[1]} ವ್ಯತ್ಯಾಸ`;
+  }
+
+  match = text.match(
+    /^Day AOV \(₹([\d,]+)\) dropped below your 14-day average \(₹([\d,]+)\)\.?$/i
+  );
+  if (match) {
+    return `ಇಂದಿನ ಸರಾಸರಿ ಆರ್ಡರ್ ಮೌಲ್ಯ (₹${match[1]}) ನಿಮ್ಮ 14 ದಿನಗಳ ಸರಾಸರಿ ಮೌಲ್ಯವಾದ (₹${match[2]}) ಕ್ಕಿಂತ ಕಡಿಮೆಯಾಗಿದೆ.`;
+  }
+
+  if (text === 'Promote add-on combos or minimum-bill UPI offers to increase basket value.') {
+    return 'ಗ್ರಾಹಕರ ಖರೀದಿ ಮೊತ್ತವನ್ನು ಹೆಚ್ಚಿಸಲು ಹೆಚ್ಚುವರಿ ಉತ್ಪನ್ನಗಳ ಕಾಂಬೊ ಅಥವಾ ಕನಿಷ್ಠ ಬಿಲ್ ಮೊತ್ತದ UPI ಆಫರ್‌ಗಳನ್ನು ನೀಡಿ.';
+  }
+
+  // Declining Sales Window
+  if (text === 'Declining Sales Window Around 11 PM') {
+    return 'ರಾತ್ರಿ 11 ಗಂಟೆಯ ಸಮಯದಲ್ಲಿ ಮಾರಾಟ ಕಡಿಮೆಯಾಗುತ್ತಿದೆ';
+  }
+
+  match = text.match(/^₹([\d,]+) vs ₹([\d,]+) avg\/hr$/i);
+  if (match) {
+    return `ಪ್ರತಿ ಗಂಟೆಯ ಸರಾಸರಿ ₹${match[2]} ಗೆ ಹೋಲಿಸಿದರೆ ₹${match[1]}`;
+  }
+
+  match = text.match(
+    /^Python statistical scan flagged sharp hourly dips at (.+)\.?$/i
+  );
+  if (match) {
+    return `ಸಂಖ್ಯಾಶಾಸ್ತ್ರೀಯ ವಿಶ್ಲೇಷಣೆಯು ${match[1]} ಸಮಯಗಳಲ್ಲಿ ಮಾರಾಟದಲ್ಲಿ ಗಮನಾರ್ಹ ಇಳಿಕೆಯನ್ನು ಗುರುತಿಸಿದೆ.`;
+  }
+
+  if (text === 'Launch targeted off-peak flash deals around 11 PM to recover slow-hour revenue.') {
+    return 'ಕಡಿಮೆ ಮಾರಾಟವಾಗುವ ಸಮಯದ ಆದಾಯವನ್ನು ಹೆಚ್ಚಿಸಲು ರಾತ್ರಿ 11 ಗಂಟೆಯ ಸುಮಾರಿಗೆ ವಿಶೇಷ ರಿಯಾಯಿತಿ ಆಫರ್‌ಗಳನ್ನು ನೀಡಿ.';
+  }
+
+  // Translate English text following ಪರಿಹಾರ:
+  match = text.match(/^ಪರಿಹಾರ:\s*(.+)$/i);
+  if (match) {
+    return `ಪರಿಹಾರ: ${translateGrowthText(match[1], true)}`;
+  }
+
+  return text;
+}
+
 
 export default function GrowthAndAdvisory({
   merchant,
@@ -23,7 +308,12 @@ export default function GrowthAndAdvisory({
   culturalSuggestions,
   onOpenUpload,
 }) {
-  const { t } = useApp();
+  const { t, uiLang } = useApp();
+
+  const isKannada = uiLang === 'kn';
+
+  const translateGrowth = (value) =>
+    translateGrowthText(value, isKannada);
 
   // =========================================
   // LIGHT THEME STYLES
@@ -40,6 +330,44 @@ export default function GrowthAndAdvisory({
 
   const mutedStyle =
     'text-xs text-[#687385]';
+
+  const displaySuggestions = culturalSuggestions?.map((item) => {
+    if (uiLang !== 'en') return item;
+
+    const englishFestival = INDIAN_FESTIVALS.find(
+      (festival) =>
+        festival.month === item.month &&
+        festival.day === item.day
+    );
+
+    if (!englishFestival) return item;
+
+    let tailoredTip = englishFestival.actionPlaybook;
+
+    if (dailyMetrics?.slowestActiveHour) {
+      tailoredTip += ` Target your slower ${dailyMetrics.slowestActiveHour.hourLabel} window with time-bound ${englishFestival.name} offers.`;
+    }
+
+    const split = dailyMetrics?.sourceSplit;
+
+    if (split?.paytmCount > 0 && split?.gpayCount > 0) {
+      const topApp =
+        split.gpayAmount >= split.paytmAmount
+          ? 'Google Pay'
+          : 'Paytm';
+
+      tailoredTip += ` Highlight instant QR rewards for your leading ${topApp} audience while cross-promoting both apps.`;
+    }
+
+    return {
+      ...item,
+      name: englishFestival.name,
+      season: englishFestival.season,
+      demandDrivers: englishFestival.demandDrivers,
+      tailoredTip,
+      categoryFocus: `${merchant?.category || 'Retail'} · ${englishFestival.season}`,
+    };
+  });
 
   return (
     <div className="space-y-5">
@@ -85,7 +413,7 @@ export default function GrowthAndAdvisory({
                     : 'border-rose-200 bg-rose-50 text-rose-700'
               }`}
             >
-              {advisory.healthLabel}
+              {translateGrowth(advisory.healthLabel)}
             </span>
 
           )}
@@ -101,7 +429,9 @@ export default function GrowthAndAdvisory({
             <PiggyBank className="mx-auto h-7 w-7 text-[#929BA9]" />
 
             <p className="text-xs leading-relaxed text-[#687385]">
-              Load your dataset or log live transactions to generate real cash-flow allocation and restock budgeting advice.
+              {isKannada
+                ? 'ನೈಜ ನಗದು ಹರಿವಿನ ಹಂಚಿಕೆ ಮತ್ತು ದಾಸ್ತಾನು ಬಜೆಟ್ ಸಲಹೆಗಳನ್ನು ಪಡೆಯಲು ನಿಮ್ಮ ಡೇಟಾಸೆಟ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ವಹಿವಾಟುಗಳನ್ನು ದಾಖಲಿಸಿ.'
+                : 'Load your dataset or log live transactions to generate real cash-flow allocation and restock budgeting advice.'}
             </p>
 
             <button
@@ -112,7 +442,9 @@ export default function GrowthAndAdvisory({
 
               <Upload className="h-3.5 w-3.5" />
 
-              <span>Upload Dataset</span>
+              <span>
+                {isKannada ? 'ಡೇಟಾಸೆಟ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ' : 'Upload Dataset'}
+              </span>
 
             </button>
 
@@ -223,7 +555,7 @@ export default function GrowthAndAdvisory({
                   <div className="flex items-center justify-between gap-2">
 
                     <span className="text-xs font-semibold text-[#202124]">
-                      {rec.title}
+                      {translateGrowth(rec.title)}
                     </span>
 
                     <span className="text-xs font-bold text-[#1A73E8]">
@@ -233,11 +565,11 @@ export default function GrowthAndAdvisory({
                   </div>
 
                   <p className="text-xs leading-relaxed text-[#687385]">
-                    {rec.detail}
+                    {translateGrowth(rec.detail)}
                   </p>
 
                   <span className="inline-block rounded-full border border-[#D2E3FC] bg-[#E8F0FE] px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-[#1A73E8]">
-                    {rec.tag}
+                    {translateGrowth(rec.tag)}
                   </span>
 
                 </div>
@@ -274,13 +606,21 @@ export default function GrowthAndAdvisory({
 
             <p className="text-xs text-[#687385]">
 
-              Tailored for{' '}
+              {isKannada ? 'ನಿಮ್ಮ ವ್ಯಾಪಾರಕ್ಕೆ ಅನುಗುಣವಾಗಿ' : 'Tailored for'}
+
+              {' '}
 
               <span className="font-medium text-[#202124]">
-                {merchant?.category || 'your business'}
+                {isKannada
+                  ? translateGrowth(merchant?.category || 'Retail')
+                  : merchant?.category || 'your business'}
               </span>
 
-              {' '}around upcoming local festivals, rituals & seasonal rushes
+              {' '}
+
+              {isKannada
+                ? 'ಮುಂಬರುವ ಸ್ಥಳೀಯ ಹಬ್ಬಗಳು ಮತ್ತು ಋತುಮಾನಕ್ಕೆ ಅನುಗುಣವಾದ ಸಲಹೆಗಳು'
+                : 'around upcoming local festivals, rituals & seasonal rushes'}
 
             </p>
 
@@ -290,11 +630,11 @@ export default function GrowthAndAdvisory({
 
         {/* FESTIVAL SUGGESTION CARDS */}
 
-        {culturalSuggestions?.length > 0 ? (
+        {displaySuggestions?.length > 0 ? (
 
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
 
-            {culturalSuggestions.map((item) => (
+            {displaySuggestions.map((item) => (
 
               <div
                 key={item.name}
@@ -306,21 +646,23 @@ export default function GrowthAndAdvisory({
                   <div className="flex items-start justify-between gap-2">
 
                     <h4 className="text-sm font-semibold leading-snug text-[#202124]">
-                      {item.name}
+                      {translateGrowth(item.name)}
                     </h4>
 
                     <span className="whitespace-nowrap rounded-full border border-[#D2E3FC] bg-[#E8F0FE] px-2 py-1 text-[10px] font-semibold text-[#1A73E8]">
 
                       {item.daysAway === 0
-                        ? 'Now'
-                        : `${item.daysAway}d away`}
+                        ? (isKannada ? 'ಈಗ' : 'Now')
+                        : isKannada
+                          ? `${item.daysAway} ದಿನಗಳಲ್ಲಿ`
+                          : `${item.daysAway}d away`}
 
                     </span>
 
                   </div>
 
                   <p className="text-[11px] text-[#687385]">
-                    {item.targetDateLabel} · {item.categoryFocus}
+                    {item.targetDateLabel} · {translateGrowth(item.categoryFocus)}
                   </p>
 
                   {/* DEMAND DRIVERS */}
@@ -333,7 +675,7 @@ export default function GrowthAndAdvisory({
                         key={driver}
                         className="rounded-md border border-[#E1E7EF] bg-white px-2 py-1 text-[10px] text-[#687385]"
                       >
-                        {driver}
+                        {translateGrowth(driver)}
                       </span>
 
                     ))}
@@ -349,7 +691,7 @@ export default function GrowthAndAdvisory({
                   <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#1A73E8]" />
 
                   <span>
-                    {item.tailoredTip}
+                    {translateGrowth(item.tailoredTip)}
                   </span>
 
                 </div>
@@ -367,7 +709,9 @@ export default function GrowthAndAdvisory({
             <CalendarHeart className="mx-auto mb-2 h-6 w-6 text-[#929BA9]" />
 
             <p className="text-sm text-[#687385]">
-              No upcoming cultural or seasonal suggestions available.
+              {isKannada
+                ? 'ಮುಂದಿನ ಸಾಂಸ್ಕೃತಿಕ ಅಥವಾ ಋತುಮಾನಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಸಲಹೆಗಳು ಲಭ್ಯವಿಲ್ಲ.'
+                : 'No upcoming cultural or seasonal suggestions available.'}
             </p>
 
           </div>

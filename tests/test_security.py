@@ -12,9 +12,8 @@ BACKEND_DIR = PROJECT_ROOT / "backend"
 
 sys.path.insert(0, str(BACKEND_DIR))
 
-import app
-import app as backend_module
-import database as database_module
+import app as backend_module  # noqa: E402
+import database as database_module  # noqa: E402
 
 
 @pytest.fixture
@@ -122,7 +121,6 @@ def test_merchant_dashboard_requires_authentication(client):
     assert response.status_code == 401
 
 
-
 def test_pin_rate_limit_allows_five_attempts(monkeypatch):
     """The first five PIN attempts should be allowed."""
 
@@ -214,7 +212,6 @@ def test_pin_rate_limit_can_be_cleared(monkeypatch):
         conn.close()
 
 
-
 def test_pin_rate_limit_resets_after_15_minutes(monkeypatch):
     """PIN attempts should reset after the 15-minute window."""
 
@@ -260,8 +257,6 @@ def test_pin_rate_limit_resets_after_15_minutes(monkeypatch):
         conn.close()
 
 
-
-
 def test_customer_list_requires_customer_login(client):
     """Unauthenticated users cannot access customer information."""
 
@@ -292,7 +287,6 @@ def test_merchant_cannot_access_customer_list(client):
     response = client.get("/api/users")
 
     assert response.status_code == 401
-
 
 
 def test_unauthenticated_user_cannot_delete_merchant(client):
@@ -349,7 +343,6 @@ def test_customer_payment_requires_login(client, isolated_database):
     assert response.status_code == 401
 
 
-
 def test_customer_payment_rejects_wrong_pin(client, isolated_database):
     """Customer payment should reject an incorrect six-digit PIN."""
 
@@ -373,7 +366,7 @@ def test_customer_payment_rejects_wrong_pin(client, isolated_database):
     # Registration clears the previous CSRF token.
     token_response = client.get("/api/csrf-token")
     csrf_token = token_response.get_json()["csrfToken"]
-    
+
 
     # Try making a payment with the wrong PIN.
     response = client.post(
@@ -388,7 +381,6 @@ def test_customer_payment_rejects_wrong_pin(client, isolated_database):
     )
 
     assert response.status_code == 401
-
 
 
 def test_customer_payment_succeeds_with_correct_pin(
@@ -505,7 +497,6 @@ def test_customer_payment_rejects_zero_amount(
     assert response.get_json()["error"] == "Invalid amount"
 
 
-
 def test_customer_payment_rejects_negative_amount(
     client,
     isolated_database
@@ -568,6 +559,8 @@ def test_unauthenticated_user_cannot_create_merchant_transaction(
     )
 
     assert response.status_code == 401
+
+
 def test_customer_cannot_create_merchant_transaction(
     client,
     isolated_database
@@ -594,7 +587,6 @@ def test_customer_cannot_create_merchant_transaction(
     )
 
     assert response.status_code == 401
-
 
 
 def test_merchant_cannot_access_another_merchants_transactions(
@@ -689,8 +681,6 @@ def test_merchant_cannot_access_another_merchants_transactions(
     assert len(transactions) == 1
     assert transactions[0]["merchantId"] == "merchant-A"
     assert transactions[0]["counterparty"] == "Customer A"
-   
-
 
 
 def test_merchant_transaction_uses_logged_in_merchant_id(
@@ -758,7 +748,6 @@ def test_merchant_transaction_uses_logged_in_merchant_id(
     data = response.get_json()
 
     assert data["transaction"]["merchantId"] == "merchant-A"
-
 
 
 def test_merchant_cannot_delete_another_merchants_chat_and_audit_logs(
@@ -871,7 +860,6 @@ def test_merchant_cannot_delete_another_merchants_chat_and_audit_logs(
 
     assert remaining_chat == 1
     assert remaining_audit == 1
-
 
 
 def test_agent_decision_rejects_invalid_decision(
@@ -1028,6 +1016,7 @@ def test_agent_payout_rejects_zero_amount(
     )
 
     assert response.status_code == 400
+
 
 def test_agent_payout_rejects_insufficient_balance(
     client,
@@ -1204,6 +1193,7 @@ def test_merchant_cannot_update_another_merchants_balance(
 
     assert response.status_code == 403
 
+
 def test_customer_registration_rejects_duplicate_pin(
     client,
     isolated_database
@@ -1241,6 +1231,7 @@ def test_customer_registration_rejects_duplicate_pin(
 
     assert second_response.status_code == 409
 
+
 @pytest.mark.parametrize(
     "pin",
     [
@@ -1269,8 +1260,7 @@ def test_customer_registration_rejects_invalid_pin(
         headers={"X-CSRF-Token": token},
     )
 
-    assert response.status_code == 400    
-
+    assert response.status_code == 400
 
 
 @pytest.mark.parametrize(
@@ -1303,6 +1293,7 @@ def test_merchant_registration_rejects_invalid_pin(
 
     assert response.status_code == 400
 
+
 def test_session_cookie_has_security_flags(client):
     response = client.get("/api/csrf-token")
 
@@ -1312,6 +1303,7 @@ def test_session_cookie_has_security_flags(client):
 
     assert "HttpOnly" in cookie
     assert "SameSite=Lax" in cookie
+
 
 def test_session_lifetime_is_eight_hours():
     assert backend_module.app.permanent_session_lifetime.total_seconds() == 28800
@@ -1354,6 +1346,7 @@ def test_customer_logout_clears_session(client):
         assert "role" not in session
         assert "customer_id" not in session
 
+
 def test_unauthenticated_user_cannot_logout(client):
     token = client.get("/api/csrf-token").get_json()["csrfToken"]
 
@@ -1394,6 +1387,7 @@ def test_merchant_pin_is_stored_as_hash():
     assert backend_module._verify_merchant_pin(pin, pin_hash, salt)
     assert not backend_module._verify_merchant_pin("654321", pin_hash, salt)
 
+
 def test_same_pin_generates_different_hashes():
     pin = "123456"
 
@@ -1402,6 +1396,7 @@ def test_same_pin_generates_different_hashes():
 
     assert salt1 != salt2
     assert hash1 != hash2
+
 
 def test_same_merchant_pin_generates_different_hashes():
     pin = "123456"
@@ -1412,15 +1407,18 @@ def test_same_merchant_pin_generates_different_hashes():
     assert salt1 != salt2
     assert hash1 != hash2
 
+
 def test_customer_pin_verification_rejects_missing_hash_or_salt():
     assert backend_module._verify_customer_pin("123456", "", "abcd") is False
     assert backend_module._verify_customer_pin("123456", "somehash", "") is False
     assert backend_module._verify_customer_pin("123456", "somehash", None) is False
 
+
 def test_merchant_pin_verification_rejects_missing_hash_or_salt():
     assert backend_module._verify_merchant_pin("123456", "", "abcd") is False
     assert backend_module._verify_merchant_pin("123456", "somehash", "") is False
     assert backend_module._verify_merchant_pin("123456", "somehash", None) is False
+
 
 def test_customer_pin_verification_rejects_wrong_pin():
     pin_hash, salt = backend_module._hash_customer_pin("123456")
@@ -1533,10 +1531,6 @@ def test_upload_rejects_zip_with_no_csv_or_json():
 
     with pytest.raises(ValueError, match="No CSV or JSON"):
         database_module.ingest_uploaded_file(file)
-
-
-
-
 
 
 def test_merchant_cannot_delete_another_merchants_dataset_transactions(

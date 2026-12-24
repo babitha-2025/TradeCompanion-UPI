@@ -15,17 +15,226 @@ import { formatDateTime } from '../../utils/formatters';
 
 // Translate AI-generated proposal content
 function translateAgentText(value, isKannada) {
-  if (!value || !isKannada) return value || '';
+  if (!value) return '';
 
   const text = String(value);
+  let match;
 
+  // ENGLISH MODE: Convert Kannada content into English
+  if (!isKannada) {
+    // Marketing title
+    match = text.match(
+      /^ಟಾಪ್\s*(\d+)\s*GPay ಮತ್ತು Paytm ಗ್ರಾಹಕ ವಿಭಾಗಗಳಿಗೆ 10%\s*(.+?) ವಿಶೇಷ ರಿಯಾಯಿತಿಯನ್ನು ಕಳುಹಿಸಿ\.?$/i
+    );
+
+    if (match) {
+      return `Send a 10% ${match[2]} offer to the top ${match[1]} GPay and Paytm customer segments.`;
+    }
+
+    // Mixed Kannada-English marketing title
+    if (/ದೀಪಾವಳಿ.*ಧನತೇರಸ್/i.test(text)) {
+      return 'Send a 10% Diwali and Dhanteras offer to the top 3 GPay and Paytm customer segments.';
+    }
+
+    // Marketing rationale
+    match = text.match(
+      /^ಕಡಿಮೆ ಮಾರಾಟವಿರುವ ಸಮಯವಾದ\s*(.+?)\s*\((.+?)\)\s*ನಲ್ಲಿ ಗ್ರಾಹಕರ ಖರೀದಿಯನ್ನು ಹೆಚ್ಚಿಸಲು ಈ ಸಲಹೆ ಸಹಾಯ ಮಾಡುತ್ತದೆ\.?$/i
+    );
+
+    if (match) {
+      return `This suggestion helps increase customer purchases during your slowest active window (${match[1]} at ${match[2]}).`;
+    }
+
+    // Payout title
+    match = text.match(
+      /^(.+?) ಗೆ (₹[\d,]+) ದಾಸ್ತಾನು ಮರುಪೂರೈಕೆ ಹಣ ವರ್ಗಾವಣೆಯನ್ನು ನಿಗದಿಪಡಿಸಿ\.?$/i
+    );
+
+    if (match) {
+      return `Schedule ${match[2]} restock transfer to ${match[1]}.`;
+    }
+
+    // Payout rationale
+    match = text.match(
+      /^ನಿವ್ವಳ ನಗದು ಹರಿವಿನ ಮೇಲೆ ಒತ್ತಡ ಉಂಟುಮಾಡದೆ, (.+?) ರ ಹಣದ ಒಳಹರಿವಿನ ಸುಮಾರು (\d+)% \((.+?)\) ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಹಂಚಿಕೆ ಮಾಡಲಾಗಿದೆ\.?$/i
+    );
+
+    if (match) {
+      return `Safely allocated approximately ${match[2]}% of ${match[1]} inflows (${match[3]}) without straining net cash flow.`;
+    }
+
+    if (/ಲಭ್ಯವಿರುವ ಹಣದ ಹರಿವನ್ನು ಆಧರಿಸಿ ಸುರಕ್ಷಿತ ಮಿತಿಯಲ್ಲಿ ನಿಗದಿಪಡಿಸಲಾಗಿದೆ/i.test(text)) {
+      return 'Safely capped based on available cash flow.';
+    }
+
+    // Payout impact
+    match = text.match(
+      /^(.+?) ಮುನ್ನ ದಾಸ್ತಾನು ಕೊರತೆಯನ್ನು ತಡೆಯಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ\.?$/i
+    );
+
+    if (match) {
+      return `Helps prevent stockouts ahead of ${match[1]}.`;
+    }
+
+    if (/ದಾಸ್ತಾನು ಕೊರತೆಯನ್ನು ತಡೆಯಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ/i.test(text)) {
+      return 'Helps prevent inventory shortages.';
+    }
+
+    // Report title
+    match = text.match(
+      /^(.+?) ದಿನಾಂಕದ ತೆರಿಗೆ ಮತ್ತು UPI ಹೊಂದಾಣಿಕೆಗಾಗಿ (?:Python )?ದಿನಾಂತ್ಯದ ವರದಿಯನ್ನು ರಚಿಸಿ ಮತ್ತು ಸಂಗ್ರಹಿಸಿ\.?$/i
+    );
+
+    if (match) {
+      return `Generate and archive the Python EOD tax and UPI reconciliation report for ${match[1]}.`;
+    }
+
+    // Report explanation
+    if (/GPay ಮತ್ತು Paytm ವಹಿವಾಟುಗಳು.*ವಿಫಲ ಪಾವತಿಗಳು/i.test(text)) {
+      return 'Reconciles GPay and Paytm transactions, failed payments and unusual records.';
+    }
+
+    if (/ತಕ್ಷಣದ ಪರಿಶೀಲನೆಗೆ ಸಿದ್ಧವಾದ ವರದಿ/i.test(text)) {
+      return 'Instant audit-ready summary.';
+    }
+
+    if (/UPI ಮರುಆರ್ಡರ್‌ಗಳಲ್ಲಿ ಅಂದಾಜು ಹೆಚ್ಚಳ/i.test(text)) {
+      return 'Estimated increase in repeat UPI orders.';
+    }
+
+    // General Kannada labels
+    const kannadaToEnglish = {
+      'ಮಾನವ ಮೇಲ್ವಿಚಾರಣೆಯೊಂದಿಗೆ': 'Human-in-the-loop',
+      'ಯಾವುದೇ AI ಸಲಹೆಗಳು ಲಭ್ಯವಿಲ್ಲ': 'No AI proposals available',
+      'ಪ್ರಸ್ತುತ ಯಾವುದೇ AI ಕಾರ್ಯ ಸಲಹೆಗಳು ಲಭ್ಯವಿಲ್ಲ.':
+        'No AI action proposals are available right now.',
+      'ಡೇಟಾಸೆಟ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ': 'Upload Dataset',
+      'ಅನುಮೋದಿಸಲಾಗಿದೆ': 'Approved',
+      'ತಿರಸ್ಕರಿಸಲಾಗಿದೆ': 'Rejected',
+      'ಹಣ ವರ್ಗಾವಣೆ': 'Payout',
+      'ವರದಿ': 'Report',
+      'ಮಾರ್ಕೆಟಿಂಗ್': 'Marketing',
+      'ದಾಸ್ತಾನು': 'Inventory',
+      'ದಾಸ್ತಾನು ನಿರ್ವಹಣೆ': 'Inventory Management',
+      'ಗ್ರಾಹಕರು': 'Customers',
+      'ಮಾರಾಟ': 'Sales',
+      'AI ಕಾರ್ಯ': 'AI Action',
+      'ತಕ್ಷಣದ ಪರಿಶೀಲನೆಗೆ ಸಿದ್ಧವಾದ ವರದಿ':
+        'Instant audit-ready summary',
+      'ವ್ಯಾಪಾರಿಯು ಈ ಕಾರ್ಯವನ್ನು ತಿರಸ್ಕರಿಸಿದ್ದಾರೆ.':
+        'Action rejected by merchant.',
+      'ಕಾರ್ಯವನ್ನು ಅನುಮೋದಿಸಲಾಗಿದೆ. ಆದರೆ ಕಾರ್ಯಗತಗೊಳಿಸುವ ವ್ಯವಸ್ಥೆ ಇನ್ನೂ ಸಂಪರ್ಕಗೊಂಡಿಲ್ಲ.':
+        'Action approved. Operational execution is not connected yet.',
+      'ಅನುಮೋದಿಸಲಾಗಿದೆ – ಕಾರ್ಯಗತಗೊಳಿಸುವ ವ್ಯವಸ್ಥೆ ಸಂಪರ್ಕಗೊಂಡಿಲ್ಲ':
+        'Approved – Execution not connected',
+    };
+
+    if (kannadaToEnglish[text]) {
+      return kannadaToEnglish[text];
+    }
+
+    // Kannada event count
+    match = text.match(/^(\d+)\s*ಘಟನೆಗಳು$/);
+
+    if (match) {
+      return `${match[1]} event(s)`;
+    }
+
+    return text;
+  }
+
+  // KANNADA MODE
+
+  // Dynamic marketing title
+  match = text.match(
+    /^Send 10% (.+?) offer to (?:top )?(\d+) GPay & Paytm customer segments$/i
+  );
+
+  if (match) {
+    return `ಟಾಪ್ ${match[2]} GPay ಮತ್ತು Paytm ಗ್ರಾಹಕ ವಿಭಾಗಗಳಿಗೆ 10% ${match[1]} ವಿಶೇಷ ರಿಯಾಯಿತಿಯನ್ನು ಕಳುಹಿಸಿ.`;
+  }
+
+  // Mixed Kannada-English marketing title
+  if (/ದೀಪಾವಳಿ.*ಧನತೇರಸ್/i.test(text)) {
+    return 'ಟಾಪ್ 3 GPay ಮತ್ತು Paytm ಗ್ರಾಹಕ ವಿಭಾಗಗಳಿಗೆ 10% ದೀಪಾವಳಿ ಮತ್ತು ಧನತೇರಸ್ ವಿಶೇಷ ರಿಯಾಯಿತಿಯನ್ನು ಕಳುಹಿಸಿ.';
+  }
+
+  // Marketing rationale
+  match = text.match(
+    /^Targets your slowest active window \((.+?) at (.+?)\) to lift off-peak conversions\.?$/i
+  );
+
+  if (match) {
+    return `ಕಡಿಮೆ ಮಾರಾಟವಿರುವ ಸಮಯವಾದ ${match[1]} (${match[2]}) ನಲ್ಲಿ ಗ್ರಾಹಕರ ಖರೀದಿಯನ್ನು ಹೆಚ್ಚಿಸಲು ಈ ಸಲಹೆ ಸಹಾಯ ಮಾಡುತ್ತದೆ.`;
+  }
+
+  // Dynamic payout title
+  match = text.match(
+    /^Schedule (₹[\d,]+) restock transfer to (.+)$/i
+  );
+
+  if (match) {
+    return `${match[2]} ಗೆ ${match[1]} ದಾಸ್ತಾನು ಮರುಪೂರೈಕೆ ಹಣ ವರ್ಗಾವಣೆಯನ್ನು ನಿಗದಿಪಡಿಸಿ.`;
+  }
+
+  // Payout rationale
+  match = text.match(
+    /^Allocated safely at ~(\d+)% of (.+?) inflows \((.+?)\) without straining net liquidity\.?$/i
+  );
+
+  if (match) {
+    return `ನಿವ್ವಳ ನಗದು ಹರಿವಿನ ಮೇಲೆ ಒತ್ತಡ ಉಂಟುಮಾಡದೆ, ${match[2]} ರ ಹಣದ ಒಳಹರಿವಿನ ಸುಮಾರು ${match[1]}% (${match[3]}) ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಹಂಚಿಕೆ ಮಾಡಲಾಗಿದೆ.`;
+  }
+
+  // Alternative payout rationale
+  match = text.match(
+    /^Safely capped at ~(\d+)% of (.+?) settled inflows \((.+?)\)\.?$/i
+  );
+
+  if (match) {
+    return `ಲಭ್ಯವಿರುವ ಹಣದ ಒಳಹರಿವಿನ ಸುಮಾರು ${match[1]}% (${match[3]}) ಮಿತಿಯಲ್ಲಿ ಸುರಕ್ಷಿತವಾಗಿ ನಿಗದಿಪಡಿಸಲಾಗಿದೆ.`;
+  }
+
+  if (/^Safely capped at/i.test(text)) {
+    return 'ಲಭ್ಯವಿರುವ ಹಣದ ಹರಿವನ್ನು ಆಧರಿಸಿ ಸುರಕ್ಷಿತ ಮಿತಿಯಲ್ಲಿ ನಿಗದಿಪಡಿಸಲಾಗಿದೆ.';
+  }
+
+  // Payout impact
+  match = text.match(/^Prevents stockouts ahead of (.+)$/i);
+
+  if (match) {
+    return `${match[1]} ಮುನ್ನ ದಾಸ್ತಾನು ಕೊರತೆಯನ್ನು ತಡೆಯಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ.`;
+  }
+
+  // Report title
+  match = text.match(
+    /^Generate & archive (?:Python )?EOD tax & UPI reconciliation for (.+)$/i
+  );
+
+  if (match) {
+    return `${match[1]} ದಿನಾಂಕದ ತೆರಿಗೆ ಮತ್ತು UPI ಹೊಂದಾಣಿಕೆಗಾಗಿ ದಿನಾಂತ್ಯದ ವರದಿಯನ್ನು ರಚಿಸಿ ಮತ್ತು ಸಂಗ್ರಹಿಸಿ.`;
+  }
+
+  // Report explanation
+  if (/^Reconciles .*GPay/i.test(text)) {
+    return 'GPay ಮತ್ತು Paytm ವಹಿವಾಟುಗಳು, ವಿಫಲ ಪಾವತಿಗಳು ಮತ್ತು ಅಸಾಮಾನ್ಯ ದಾಖಲೆಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ.';
+  }
+
+  // Marketing audience explanation
+  match = text.match(
+    /^Engages (\d+) GPay and (\d+) Paytm payers/i
+  );
+
+  if (match) {
+    return `${match[1]} GPay ಮತ್ತು ${match[2]} Paytm ಗ್ರಾಹಕರನ್ನು ತಲುಪುತ್ತದೆ.`;
+  }
+
+  // Exact translations
   const exactTranslations = {
     'Human-in-the-loop': 'ಮಾನವ ಮೇಲ್ವಿಚಾರಣೆಯೊಂದಿಗೆ',
     'No AI proposals available': 'ಯಾವುದೇ AI ಸಲಹೆಗಳು ಲಭ್ಯವಿಲ್ಲ',
     'No AI action proposals are available right now.':
       'ಪ್ರಸ್ತುತ ಯಾವುದೇ AI ಕಾರ್ಯ ಸಲಹೆಗಳು ಲಭ್ಯವಿಲ್ಲ.',
-    'Upload your dataset or record business transactions to help the AI Agent generate useful suggestions.':
-      'ಉಪಯುಕ್ತ ಸಲಹೆಗಳನ್ನು ನೀಡಲು AI ಸಹಾಯಕಕ್ಕೆ ನಿಮ್ಮ ಡೇಟಾಸೆಟ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ವ್ಯಾಪಾರ ವಹಿವಾಟುಗಳನ್ನು ದಾಖಲಿಸಿ.',
     'Upload Dataset': 'ಡೇಟಾಸೆಟ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ',
     'Approved – Execution not connected':
       'ಅನುಮೋದಿಸಲಾಗಿದೆ – ಕಾರ್ಯಗತಗೊಳಿಸುವ ವ್ಯವಸ್ಥೆ ಸಂಪರ್ಕಗೊಂಡಿಲ್ಲ',
@@ -33,64 +242,19 @@ function translateAgentText(value, isKannada) {
       'ಕಾರ್ಯವನ್ನು ಅನುಮೋದಿಸಲಾಗಿದೆ. ಆದರೆ ಕಾರ್ಯಗತಗೊಳಿಸುವ ವ್ಯವಸ್ಥೆ ಇನ್ನೂ ಸಂಪರ್ಕಗೊಂಡಿಲ್ಲ.',
     'Action rejected by merchant.':
       'ವ್ಯಾಪಾರಿಯು ಈ ಕಾರ್ಯವನ್ನು ತಿರಸ್ಕರಿಸಿದ್ದಾರೆ.',
-    'No AI action decisions recorded yet. Approve or reject a proposal above to record the decision in this history.':
-      'ಇನ್ನೂ ಯಾವುದೇ AI ಕಾರ್ಯ ನಿರ್ಧಾರಗಳನ್ನು ದಾಖಲಿಸಲಾಗಿಲ್ಲ. ಈ ಇತಿಹಾಸದಲ್ಲಿ ನಿರ್ಧಾರವನ್ನು ದಾಖಲಿಸಲು ಮೇಲಿನ ಸಲಹೆಯನ್ನು ಅನುಮೋದಿಸಿ ಅಥವಾ ತಿರಸ್ಕರಿಸಿ.',
     'AI Action': 'AI ಕಾರ್ಯ',
     'Approved': 'ಅನುಮೋದಿಸಲಾಗಿದೆ',
     'Rejected': 'ತಿರಸ್ಕರಿಸಲಾಗಿದೆ',
+    'Instant audit-ready summary':
+      'ತಕ್ಷಣದ ಪರಿಶೀಲನೆಗೆ ಸಿದ್ಧವಾದ ವರದಿ',
   };
 
   if (exactTranslations[text]) {
     return exactTranslations[text];
   }
 
-  // Translate proposal categories
-  const categoryTranslations = {
-    MARKETING: 'ಮಾರ್ಕೆಟಿಂಗ್',
-    PAYOUT: 'ಹಣ ವರ್ಗಾವಣೆ',
-    REPORT: 'ವರದಿ',
-    INVENTORY: 'ದಾಸ್ತಾನು',
-    INVENTORY_MANAGEMENT: 'ದಾಸ್ತಾನು ನಿರ್ವಹಣೆ',
-    SALES: 'ಮಾರಾಟ',
-    CUSTOMER: 'ಗ್ರಾಹಕರು',
-  };
-
-  if (categoryTranslations[text.toUpperCase()]) {
-    return categoryTranslations[text.toUpperCase()];
-  }
-
-  // Marketing proposal
-  if (/Send 10% Christmas/i.test(text)) {
-    return 'ಅತ್ಯುತ್ತಮ GPay ಮತ್ತು Paytm ಗ್ರಾಹಕರಿಗೆ 10% ಕ್ರಿಸ್ಮಸ್ ಮತ್ತು ಹೊಸ ವರ್ಷದ ವಿಶೇಷ ರಿಯಾಯಿತಿಯನ್ನು ನೀಡಿ.';
-  }
-
-  if (/Engages .* GPay and .* Paytm payers/i.test(text)) {
-    const match = text.match(/Engages (\d+) GPay and (\d+) Paytm payers/i);
-    if (match) {
-      return `${match[1]} GPay ಮತ್ತು ${match[2]} Paytm ಗ್ರಾಹಕರನ್ನು ತಲುಪುತ್ತದೆ.`;
-    }
-  }
-
-  // Payout proposal
-  if (/Schedule ₹500 restock transfer/i.test(text)) {
-    return 'ಪ್ರಮುಖ ದಾಸ್ತಾನು ಪೂರೈಕೆದಾರರಿಗೆ ₹500 ಮರುಪೂರೈಕೆ ಹಣ ವರ್ಗಾವಣೆಯನ್ನು ನಿಗದಿಪಡಿಸಿ.';
-  }
-
-  if (/Safely capped at/i.test(text)) {
-    return 'ಲಭ್ಯವಿರುವ ಹಣದ ಹರಿವನ್ನು ಆಧರಿಸಿ ಸುರಕ್ಷಿತ ಮಿತಿಯಲ್ಲಿ ನಿಗದಿಪಡಿಸಲಾಗಿದೆ.';
-  }
-
-  // Report proposal
-  if (/Generate & archive Python EOD tax/i.test(text)) {
-    return 'ದಿನಾಂಕದ ತೆರಿಗೆ ಮತ್ತು UPI ಹೊಂದಾಣಿಕೆಗಾಗಿ Python ದಿನಾಂತ್ಯದ ವರದಿಯನ್ನು ರಚಿಸಿ ಮತ್ತು ಸಂಗ್ರಹಿಸಿ.';
-  }
-
-  if (/Reconciles .* GPay/i.test(text)) {
-    return 'GPay ಮತ್ತು Paytm ವಹಿವಾಟುಗಳು, ವಿಫಲ ಪಾವತಿಗಳು ಮತ್ತು ಅಸಾಮಾನ್ಯ ದಾಖಲೆಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ.';
-  }
-
   // Common impact labels
-  if (/Estimated/i.test(text) && /repeat UPI orders/i.test(text)) {
+  if (/Est\.?/i.test(text) && /repeat UPI orders/i.test(text)) {
     return 'UPI ಮರುಆರ್ಡರ್‌ಗಳಲ್ಲಿ ಅಂದಾಜು ಹೆಚ್ಚಳ';
   }
 
@@ -105,6 +269,21 @@ function translateAgentText(value, isKannada) {
   if (/event\(s\)/i.test(text)) {
     const count = text.match(/\d+/)?.[0] || '0';
     return `${count} ಘಟನೆಗಳು`;
+  }
+
+  // Category translations
+  const categoryTranslations = {
+    MARKETING: 'ಮಾರ್ಕೆಟಿಂಗ್',
+    PAYOUT: 'ಹಣ ವರ್ಗಾವಣೆ',
+    REPORT: 'ವರದಿ',
+    INVENTORY: 'ದಾಸ್ತಾನು',
+    INVENTORY_MANAGEMENT: 'ದಾಸ್ತಾನು ನಿರ್ವಹಣೆ',
+    SALES: 'ಮಾರಾಟ',
+    CUSTOMER: 'ಗ್ರಾಹಕರು',
+  };
+
+  if (categoryTranslations[text.toUpperCase()]) {
+    return categoryTranslations[text.toUpperCase()];
   }
 
   return text;

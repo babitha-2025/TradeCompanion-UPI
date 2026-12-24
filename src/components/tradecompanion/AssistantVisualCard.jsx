@@ -241,10 +241,19 @@ export default function AssistantVisualCard({ visual, lang = 'en' }) {
                 >
                   <span className="inline-flex items-center gap-1.5 font-semibold truncate">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{a.title}</span>
+                    <span className="truncate">
+  {isKn
+    ? ({
+        'High Outflow-to-Inflow Ratio': 'ಆದಾಯಕ್ಕೆ ಹೋಲಿಸಿದರೆ ಹೆಚ್ಚಿನ ಖರ್ಚು',
+        'Shrinking Average Order Value (AOV)': 'ಸರಾಸರಿ ಆರ್ಡರ್ ಮೌಲ್ಯದಲ್ಲಿ ಇಳಿಕೆ',
+      }[a.title] || a.title.replace('Declining Sales Window Around', 'ಮಾರಾಟ ಕಡಿಮೆಯಾಗುವ ಸಮಯ:'))
+    : a.title}
+</span>
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-white border border-current/10 font-bold text-[9.5px] shrink-0">
-                    {a.metric}
+                    {isKn
+  ? a.metric.replace(' expense ratio', ' ಖರ್ಚಿನ ಪ್ರಮಾಣ').replace(' vs 14-day baseline', ' 14 ದಿನಗಳ ಸರಾಸರಿಗೆ ಹೋಲಿಸಿದರೆ')
+  : a.metric}
                   </span>
                 </div>
               ))}
