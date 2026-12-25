@@ -1807,6 +1807,131 @@ def api_get_manual_profile(merchant_id):
     finally:
         conn.close()
 
+# ============================================================
+# SAVE MANUAL CASH ENTRY
+# ============================================================
+
+@app.route(
+    "/api/merchants/<merchant_id>/manual-entry",
+    methods=["POST"]
+)
+def api_save_manual_entry(merchant_id):
+
+    auth_error = require_merchant_session(merchant_id)
+    if auth_error:
+        return auth_error
+
+    body = request.get_json(force=True, silent=True) or {}
+    entries = body.get("entries") or []
+
+    if not isinstance(entries, list) or not entries:
+        return jsonify({"error": "No cash entries provided."}), 400
+
+    conn = get_conn()
+
+    try:
+        merchant_row = conn.execute(
+            "SELECT * FROM merchants WHERE id = ?",
+            (merchant_id,)
+        ).fetchone()
+
+        if not merchant_row:
+            return jsonify({"error": "Merchant not found."}), 404
+
+        saved_ids = []
+
+        for entry in entries:
+
+            if not isinstance(entry, dict):
+                return jsonify({"error": "Invalid entry."}), 400
+
+            try:
+                amount = float(entry.get("amount") or 0)
+            except (TypeError, ValueError):
+                return jsonify({"error": "Invalid cash amount."}), 400
+
+            if amount <= 0 or not math.isfinite(amount):
+                return jsonify({"error": "Invalid cash amount."}), 400
+
+            if entry.get("direction") != "received":
+                return jsonify({"error": "Only received cash entries are allowed."}), 400
+
+            date_key = str(entry.get("dateKey") or "").strip()
+
+            try:
+                hour = int(entry.get("hour"))
+                entry_date = datetime.strptime(date_key, "%Y-%m-%d")
+                if hour < 0 or hour > 23:
+                    raise ValueError()
+                entry_date = entry_date.replace(hour=hour)
+            except (ValueError, TypeError):
+                return jsonify({"error": "Invalid date or hour."}), 400
+
+            timestamp = entry_date.isoformat(timespec="seconds")
+
+            txn_id = (
+                f"manual-{int(datetime.now().timestamp() * 1000)}-"
+                f"{random.randint(100, 999)}"
+            )
+
+            conn.execute(
+                """
+                INSERT INTO transactions (
+                    id, merchant_id, counterparty, upi_id, amount,
+                    direction, payment_app, upi_ref, timestamp,
+                    date_key, hour, note, category, txn_type,
+                    status, fraud_flag, source_origin
+                )
+                VALUES (
+                    ?,?,?,?,?,?,?,?,?,?,?,?,?,?,
+                    'SUCCESS', 0, 'manual'
+                )
+                """,
+                (
+                    txn_id,
+                    merchant_id,
+                    "Cash Sale",
+                    "",
+                    amount,
+                    "received",
+                    "Cash",
+                    "",
+                    timestamp,
+                    date_key,
+                    hour,
+                    "Cash received manually",
+                    "Cash Sales",
+                    "P2M",
+                )
+            )
+
+            saved_ids.append(txn_id)
+
+        conn.commit()
+        invalidate_analytics_cache()
+
+        merchant = _serialize_merchant(conn, merchant_row)
+
+        dashboard = compute_merchant_dashboard(
+            conn,
+            merchant,
+            "",
+            scope="all"
+        )
+
+        return jsonify({
+            "ok": True,
+            "dashboard": dashboard,
+            "savedCount": len(saved_ids),
+        })
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
+
 
 # ============================================================
 # DELETE MANUAL ENTRY
