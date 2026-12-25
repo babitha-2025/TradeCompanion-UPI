@@ -24,7 +24,7 @@ function translateGrowthText(value, isKannada) {
   if (!isKannada) return text;
 
   const exact = {
-    'Inventory Restock Allocation': 'ದಾಸ್ತಾನು ಮರುಪೂರೈಕೆ ಹಂಚಿಕೆ',
+    'Business Restock Allocation': 'ವ್ಯಾಪಾರದ ಅಗತ್ಯಗಳಿಗಾಗಿ ಹಣದ ಹಂಚಿಕೆ',
     'Tax & Contingency Buffer': 'ತೆರಿಗೆ ಮತ್ತು ತುರ್ತು ನಿಧಿ',
     'Working Capital': 'ಕಾರ್ಯನಿರತ ಬಂಡವಾಳ',
     'Surplus Allocation': 'ಉಳಿಕೆ ಹಣದ ಹಂಚಿಕೆ',
@@ -90,14 +90,14 @@ function translateGrowthText(value, isKannada) {
     return `ಪರಿಹಾರ: ${translateGrowthText(text.replace(/^Solution:\s*/i, ''), true)}`;
   }
 
-  // Inventory allocation
-  match = text.match(
-    /^Allocate ~?40% of today's (.+?) inflow \((.+?)\) to replenish fast-moving (.+?) stock\.?$/i
-  );
+  // Business allocation
+match = text.match(
+  /^Set aside ~?40% of today's (.+?) inflow \((.+?)\) for purchasing fast-selling products\.?$/i
+);
 
-  if (match) {
-    return `ಇಂದಿನ ${match[1]} ಹಣದ ಒಳಹರಿವಿನಿಂದ ಸುಮಾರು 40% (${match[2]}) ಅನ್ನು ವೇಗವಾಗಿ ಮಾರಾಟವಾಗುವ ${translateGrowthText(match[3], true)} ದಾಸ್ತಾನು ಮರುಪೂರೈಕೆಗೆ ಬಳಸಿ.`;
-  }
+if (match) {
+  return `ಇಂದಿನ ${match[1]} ಹಣದ ಒಳಹರಿವಿನಿಂದ ಸುಮಾರು 40% (${match[2]}) ಅನ್ನು ಹೆಚ್ಚು ಮಾರಾಟವಾಗುವ ಉತ್ಪನ್ನಗಳನ್ನು ಖರೀದಿಸಲು ಬಳಸಿ.`;
+}
 
   // Tax and contingency allocation
   match = text.match(
@@ -430,7 +430,7 @@ export default function GrowthAndAdvisory({
 
             <p className="text-xs leading-relaxed text-[#687385]">
               {isKannada
-                ? 'ನೈಜ ನಗದು ಹರಿವಿನ ಹಂಚಿಕೆ ಮತ್ತು ದಾಸ್ತಾನು ಬಜೆಟ್ ಸಲಹೆಗಳನ್ನು ಪಡೆಯಲು ನಿಮ್ಮ ಡೇಟಾಸೆಟ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ವಹಿವಾಟುಗಳನ್ನು ದಾಖಲಿಸಿ.'
+                ? 'ನೈಜ ನಗದು ಹರಿವಿನ ಹಂಚಿಕೆ ಮತ್ತು ವ್ಯಾಪಾರದ ಖರ್ಚಿನ ಸಲಹೆಗಳನ್ನು ಪಡೆಯಲು ನಿಮ್ಮ ಡೇಟಾಸೆಟ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ವಹಿವಾಟುಗಳನ್ನು ದಾಖಲಿಸಿ.'
                 : 'Load your dataset or log live transactions to generate real cash-flow allocation and restock budgeting advice.'}
             </p>
 
