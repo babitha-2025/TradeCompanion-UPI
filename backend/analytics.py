@@ -6,6 +6,7 @@ Operates directly on SQLite queries over the transaction database.
 
 import statistics
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from festivals import get_upcoming_festivals
 
 
@@ -251,7 +252,7 @@ def compute_merchant_dashboard(
             selected_date = (
                 available_dates[0]
                 if available_dates
-                else datetime.now().strftime("%Y-%m-%d")
+                else datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
             )
 
         if selected_date not in available_dates:
@@ -272,7 +273,7 @@ def compute_merchant_dashboard(
 
             selected_date = (
                 latest_date
-                or datetime.now().strftime("%Y-%m-%d")
+                or datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d")
             )
 
 

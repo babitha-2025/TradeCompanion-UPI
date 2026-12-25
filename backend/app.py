@@ -17,6 +17,7 @@ import re
 import secrets
 
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from flask import (
     Flask, jsonify, request, send_from_directory,
@@ -1009,7 +1010,7 @@ def api_create_transaction():
 
             source_origin = "live"
 
-        now = datetime.now()
+        now = datetime.now(ZoneInfo("Asia/Kolkata"))
         iso_ts = now.isoformat(timespec="seconds")
         date_key = now.strftime("%Y-%m-%d")
 
