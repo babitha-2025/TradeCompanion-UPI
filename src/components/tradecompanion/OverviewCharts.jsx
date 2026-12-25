@@ -402,48 +402,145 @@ export default function OverviewCharts({
             ) : (
               <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
                 {anomalies.map((anom) => {
-                  const isCrit = anom.severity === 'critical';
+                  
+const isCrit = anom.severity === 'critical';
 
-                  const isLowOrder =
+const isLowOrder =
   /low customer order volume/i.test(anom.title) ||
   /incoming customer payment/i.test(anom.detail);
 
-const lowOrderMatch = anom.detail.match(
-  /Only\s+(\d+)\s+incoming customer payment\(s\)\s+recorded on\s+(.+?)\s*[—–-]/i
-);
+const titleMap = {
+  'anom-expense-ratio': 'ಆದಾಯಕ್ಕೆ ಹೋಲಿಸಿದರೆ ಹೆಚ್ಚಿನ ಖರ್ಚು',
+  'anom-aov-drop': 'ಸರಾಸರಿ ಬಿಲ್ ಮೌಲ್ಯದಲ್ಲಿ ಇಳಿಕೆ',
+  'anom-failed-rate': 'UPI ಪಾವತಿ ವಿಫಲವಾಗುವ ಪ್ರಮಾಣ ಹೆಚ್ಚಾಗಿದೆ',
+  'anom-rev-dip': '14 ದಿನಗಳ ಸರಾಸರಿಗೆ ಹೋಲಿಸಿದರೆ ದೈನಂದಿನ ಆದಾಯ ಕಡಿಮೆಯಾಗಿದೆ',
+};
 
-const title = isKn
-  ? isLowOrder
-    ? 'ಗ್ರಾಹಕರ ಆರ್ಡರ್‌ಗಳ ಸಂಖ್ಯೆ ಕಡಿಮೆ'
-    : ({
-        'anom-expense-ratio': 'ಆದಾಯಕ್ಕೆ ಹೋಲಿಸಿದರೆ ಹೆಚ್ಚಿನ ಖರ್ಚು',
-        'anom-aov-drop': 'ಸರಾಸರಿ ಬಿಲ್ ಮೌಲ್ಯದಲ್ಲಿ ಇಳಿಕೆ',
-      }[anom.id] || anom.title.replace('Declining Sales Window Around', 'ಮಾರಾಟ ಕಡಿಮೆಯಾಗುವ ಸಮಯ:'))
-  : anom.title;
-const metric = isKn
-  ? anom.metric
-      .replace(/^Only (\d+) sale(s)? today\.?$/i, 'ಇಂದು ಕೇವಲ $1 ಮಾರಾಟವಾಗಿದೆ.')
-      .replace(' expense ratio', ' ಖರ್ಚಿನ ಪ್ರಮಾಣ')
-      .replace(' vs 14-day baseline', ' 14 ದಿನಗಳ ಸರಾಸರಿಗೆ ಹೋಲಿಸಿದರೆ')
-      .replace(' avg/hr', ' ಗಂಟೆಯ ಸರಾಸರಿ')
-  : anom.metric;
+const title = !isKn
+  ? anom.title
+  : titleMap[anom.id] ||
+    (isLowOrder
+      ? 'ಗ್ರಾಹಕರ ಆರ್ಡರ್‌ಗಳ ಸಂಖ್ಯೆ ಕಡಿಮೆ'
+      : anom.title
+          .replace(
+            /^Declining Sales Window Around/i,
+            'ಮಾರಾಟ ಕಡಿಮೆಯಾಗುವ ಸಮಯ:'
+          )
+          .replace(
+            /^Sales Far Below Daily Target$/i,
+            'ದೈನಂದಿನ ಮಾರಾಟದ ಗುರಿಗಿಂತ ಕಡಿಮೆ'
+          )
+          .replace(
+            /^Below Daily Sales Target$/i,
+            'ದೈನಂದಿನ ಮಾರಾಟದ ಗುರಿಗಿಂತ ಕಡಿಮೆ'
+          )
+          .replace(
+            /^Suspicious \/ Fraud-Flagged UPI Transaction$/i,
+            'ಅನುಮಾನಾಸ್ಪದ UPI ಪಾವತಿ'
+          ));
 
-const detail = isKn
-  ? isLowOrder && lowOrderMatch
-    ? `${lowOrderMatch[2]} ರಂದು ಕೇವಲ ${lowOrderMatch[1]} ಗ್ರಾಹಕರ ಪಾವತಿ ದಾಖಲಾಗಿದೆ. ಉತ್ತಮ ದೈನಂದಿನ ಆದಾಯಕ್ಕಾಗಿ ಆರ್ಡರ್‌ಗಳ ಸಂಖ್ಯೆ ಸಾಕಾಗಿಲ್ಲ.`
-    : anom.detail
-        .replace(/^Outflows \((.*?)\) consumed (.*?)% of daily inflows \((.*?)\)\.$/, 'ಒಟ್ಟು ಆದಾಯ $3 ರಲ್ಲಿ $1 ಖರ್ಚಾಗಿದೆ ($2%).')
-        .replace(/^Day AOV \((.*?)\) dropped below your 14-day average \((.*?)\)\.$/, 'ಇಂದಿನ ಸರಾಸರಿ ಬಿಲ್ $1, ಕಳೆದ 14 ದಿನಗಳ ಸರಾಸರಿ $2 ಗಿಂತ ಕಡಿಮೆಯಾಗಿದೆ.')
-        .replace('Python statistical scan flagged sharp hourly dips at', 'ಗಂಟೆವಾರು ವಿಶ್ಲೇಷಣೆಯಲ್ಲಿ ಮಾರಾಟದ ಇಳಿಕೆ ಕಂಡುಬಂದ ಸಮಯಗಳು:')
-  : anom.detail;
-const recommendation = isKn
-  ? isLowOrder
-    ? 'ತ್ವರಿತ UPI ರಿಯಾಯಿತಿಯನ್ನು ನೀಡಿ ಹೆಚ್ಚಿನ ಗ್ರಾಹಕರನ್ನು ಆಕರ್ಷಿಸಿ ಅಥವಾ ಹೆಚ್ಚಿನ ಮಾರಾಟದ ದಾಖಲೆಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ವಿವರವಾದ ವಿಶ್ಲೇಷಣೆಯನ್ನು ಪಡೆಯಿರಿ.'
-    : ({
-        'anom-expense-ratio': 'ಪೂರೈಕೆದಾರರಿಗೆ ಮಾಡುವ ಪಾವತಿಗಳನ್ನು ಎರಡು ಹಂತಗಳಲ್ಲಿ ಮಾಡಿ. ಇದರಿಂದ ದಿನನಿತ್ಯದ ಹಣದ ಲಭ್ಯತೆ ಕಾಪಾಡಬಹುದು.',
-        'anom-aov-drop': 'ಹೆಚ್ಚುವರಿ ಉತ್ಪನ್ನಗಳ ಕಾಂಬೊ ಅಥವಾ ಕನಿಷ್ಠ ಬಿಲ್ ಆಫರ್‌ಗಳನ್ನು ನೀಡಿ. ಇದರಿಂದ ಪ್ರತಿ ಆರ್ಡರ್‌ನ ಮೌಲ್ಯ ಹೆಚ್ಚಿಸಬಹುದು.',
-      }[anom.id] || anom.recommendation.replace('Launch targeted off-peak flash deals around', 'ಮಾರಾಟ ಕಡಿಮೆ ಇರುವ ಸಮಯದಲ್ಲಿ').replace('to recover slow-hour revenue.', 'ವಿಶೇಷ ರಿಯಾಯಿತಿ ಆಫರ್‌ಗಳನ್ನು ನೀಡಿ ಮಾರಾಟ ಹೆಚ್ಚಿಸಿ.'))
-  : anom.recommendation;
+let metric = anom.metric;
+let detail = anom.detail;
+let recommendation = anom.recommendation;
+
+if (isKn) {
+  metric = metric
+    .replace(
+      /^Only (\d+) sale(s)? today\.?$/i,
+      'ಇಂದು ಕೇವಲ $1 ಮಾರಾಟವಾಗಿದೆ.'
+    )
+    .replace(' expense ratio', ' ಖರ್ಚಿನ ಪ್ರಮಾಣ')
+    .replace(' vs 14-day baseline', ' 14 ದಿನಗಳ ಸರಾಸರಿಗೆ ಹೋಲಿಸಿದರೆ')
+    .replace(' vs avg day', ' ದೈನಂದಿನ ಸರಾಸರಿಗೆ ಹೋಲಿಸಿದರೆ')
+    .replace(' avg/hr', ' ಗಂಟೆಯ ಸರಾಸರಿ')
+    .replace(
+      /^(\d+)% of ₹([\d,]+) goal$/i,
+      '₹$2 ಗುರಿಯಲ್ಲಿ $1%'
+    )
+    .replace(
+      /^(\d+) flagged txn\(s\)$/i,
+      '$1 ಅನುಮಾನಾಸ್ಪದ ಪಾವತಿಗಳು'
+    )
+    .replace(
+      /^(\d+)% failed \((\d+)\)$/i,
+      '$1% ವಿಫಲ ($2)'
+    )
+    .replace(
+      /^₹([\d,]+) vs ₹([\d,]+) avg\/hr$/i,
+      '₹$1 / ಗಂಟೆ ಸರಾಸರಿ ₹$2'
+    );
+
+  const lowOrderMatch = detail.match(
+    /Only\s+(\d+)\s+incoming customer payment\(s\)\s+recorded on\s+(.+?)\s*[—–-]/i
+  );
+
+  const failedMatch = detail.match(
+    /^(\d+) of (\d+) UPI attempts failed due to bank\/network errors\.?$/i
+  );
+
+  const expenseMatch = detail.match(
+    /^Outflows \((.*?)\) consumed (.*?)% of daily inflows \((.*?)\)\.$/i
+  );
+
+  const aovMatch = detail.match(
+    /^Day AOV \((.*?)\) dropped below your 14-day average \((.*?)\)\.$/i
+  );
+
+  const revenueMatch = detail.match(
+    /^Inflows \((.*?)\) trailed your 14-day daily average \((.*?)\)\.$/i
+  );
+
+  const hourlyMatch = detail.match(
+    /^(?:Python )?statistical analysis identified sharp hourly sales dips at (.+?)\.?$/i
+  );
+
+  const targetMatch = detail.match(
+    /^Today's sales \((.*?)\) are (.*?) short of your (.*?) daily target\.?$/i
+  );
+
+  const fraudMatch = detail.match(
+    /^(?:TradeCompanion )?security monitoring detected (\d+) fraud-flagged UPI attempt\(s\) on (.+?)\.?$/i
+  );
+
+  if (isLowOrder && lowOrderMatch) {
+    detail = `${lowOrderMatch[2]} ರಂದು ಕೇವಲ ${lowOrderMatch[1]} ಗ್ರಾಹಕರ ಪಾವತಿಗಳು ದಾಖಲಾಗಿವೆ. ಉತ್ತಮ ದೈನಂದಿನ ಆದಾಯಕ್ಕಾಗಿ ಆರ್ಡರ್‌ಗಳ ಸಂಖ್ಯೆಯನ್ನು ಹೆಚ್ಚಿಸಿ.`;
+  } else if (targetMatch) {
+    detail = `ಇಂದಿನ ಮಾರಾಟ ${targetMatch[1]}. ದೈನಂದಿನ ಗುರಿ ${targetMatch[3]} ತಲುಪಲು ಇನ್ನೂ ${targetMatch[2]} ಮಾರಾಟ ಅಗತ್ಯವಿದೆ.`;
+  } else if (fraudMatch) {
+    detail = `${fraudMatch[2]} ರಂದು ${fraudMatch[1]} ಅನುಮಾನಾಸ್ಪದ UPI ಪಾವತಿ ಪ್ರಯತ್ನಗಳನ್ನು ಭದ್ರತಾ ಮೇಲ್ವಿಚಾರಣೆ ಗುರುತಿಸಿದೆ.`;
+  } else if (failedMatch) {
+    detail = `${failedMatch[2]} UPI ಪಾವತಿ ಪ್ರಯತ್ನಗಳಲ್ಲಿ ${failedMatch[1]} ಬ್ಯಾಂಕ್ ಅಥವಾ ನೆಟ್‌ವರ್ಕ್ ಸಮಸ್ಯೆಯಿಂದ ವಿಫಲವಾಗಿವೆ.`;
+  } else if (expenseMatch) {
+    detail = `ಒಟ್ಟು ಆದಾಯ ${expenseMatch[3]} ರಲ್ಲಿ ${expenseMatch[1]} ಖರ್ಚಾಗಿದೆ (${expenseMatch[2]}%).`;
+  } else if (aovMatch) {
+    detail = `ಇಂದಿನ ಸರಾಸರಿ ಬಿಲ್ ${aovMatch[1]}, ಕಳೆದ 14 ದಿನಗಳ ಸರಾಸರಿ ${aovMatch[2]} ಗಿಂತ ಕಡಿಮೆಯಾಗಿದೆ.`;
+  } else if (revenueMatch) {
+    detail = `ಒಟ್ಟು ಆದಾಯ ${revenueMatch[1]} 14 ದಿನಗಳ ದೈನಂದಿನ ಸರಾಸರಿ ${revenueMatch[2]} ಗಿಂತ ಕಡಿಮೆಯಾಗಿದೆ.`;
+  } else if (hourlyMatch) {
+    detail = `ಗಂಟೆವಾರು ವಿಶ್ಲೇಷಣೆಯಲ್ಲಿ ${hourlyMatch[1]} ಸಮಯದಲ್ಲಿ ಮಾರಾಟದ ಇಳಿಕೆ ಕಂಡುಬಂದಿದೆ.`;
+  }
+
+  if (isLowOrder) {
+    recommendation = 'ತ್ವರಿತ UPI ರಿಯಾಯಿತಿಗಳನ್ನು ನೀಡಿ ಹೆಚ್ಚಿನ ಗ್ರಾಹಕರನ್ನು ಆಕರ್ಷಿಸಿ ಅಥವಾ ಹೆಚ್ಚಿನ ಮಾರಾಟದ ದಾಖಲೆಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ವಿವರವಾದ ವಿಶ್ಲೇಷಣೆ ಪಡೆಯಿರಿ.';
+  } else if (anom.id === 'anom-expense-ratio') {
+    recommendation = 'ಪೂರೈಕೆದಾರರಿಗೆ ಮಾಡುವ ಪಾವತಿಗಳನ್ನು ಎರಡು ಹಂತಗಳಲ್ಲಿ ಮಾಡಿ. ಇದರಿಂದ ದಿನನಿತ್ಯದ ಹಣದ ಲಭ್ಯತೆಯನ್ನು ಕಾಪಾಡಬಹುದು.';
+  } else if (anom.id === 'anom-aov-drop') {
+    recommendation = 'ಹೆಚ್ಚುವರಿ ಉತ್ಪನ್ನಗಳ ಕಾಂಬೊ ಅಥವಾ ಕನಿಷ್ಠ ಬಿಲ್ ಆಫರ್‌ಗಳನ್ನು ನೀಡಿ. ಇದರಿಂದ ಪ್ರತಿ ಆರ್ಡರ್‌ನ ಮೌಲ್ಯ ಹೆಚ್ಚಿಸಬಹುದು.';
+  } else if (anom.id === 'anom-failed-rate') {
+    recommendation = 'ಚೆಕ್‌ಔಟ್ ಸ್ಥಳದಲ್ಲಿ Google Pay ಮತ್ತು Paytm ಪರ್ಯಾಯ QR ಕೋಡ್‌ಗಳನ್ನು ಗ್ರಾಹಕರಿಗೆ ಕಾಣುವಂತೆ ಇಡಿ.';
+  } else if (anom.id === 'anom-rev-dip') {
+    recommendation = 'Google Pay ಮತ್ತು Paytm ಗ್ರಾಹಕರಿಗೆ ಮತ್ತೆ ಖರೀದಿಸಲು ವಿಶೇಷ ಆಫರ್ ನೀಡಿ.';
+  } else {
+    const launchMatch = recommendation.match(
+      /^Launch targeted off-peak flash deals around (.+?) to recover slow-hour revenue\.?$/i
+    );
+
+    if (launchMatch) {
+      recommendation = `ಮಾರಾಟ ಕಡಿಮೆ ಇರುವ ${launchMatch[1]} ಸಮಯದಲ್ಲಿ ವಿಶೇಷ ರಿಯಾಯಿತಿಗಳನ್ನು ನೀಡಿ ಮಾರಾಟ ಹೆಚ್ಚಿಸಿ.`;
+    }
+  }
+}
+
                   return (
                     <div
                       key={anom.id}

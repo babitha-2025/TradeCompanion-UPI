@@ -13,6 +13,27 @@ import {
 import { useApp } from '../../context/AppContext';
 import { formatDateTime } from '../../utils/formatters';
 
+function cleanKannadaAgentText(value) {
+  return String(value || '')
+    .replace(/\bPython\b/gi, '')
+    .replace(/\bInventory Management\b/gi, 'ದಾಸ್ತಾನು ನಿರ್ವಹಣೆ')
+    .replace(/\bInventory\b/gi, 'ದಾಸ್ತಾನು')
+    .replace(/\bStock Management\b/gi, 'ದಾಸ್ತಾನು ನಿರ್ವಹಣೆ')
+    .replace(/\bStock\b/gi, 'ದಾಸ್ತಾನು')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+function cleanEnglishAgentText(value) {
+  return String(value || '')
+    .replace(/\bPython\b/gi, '')
+    .replace(/\bInventory Management\b/gi, 'Stock Management')
+    .replace(/\bInventory\b/gi, 'Stock')
+    .replace(/[\u0C80-\u0CFF]+/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([.,;:])/g, '$1')
+    .trim();
+}
+
 // Translate AI-generated proposal content
 function translateAgentText(value, isKannada) {
   if (!value) return '';
@@ -47,8 +68,8 @@ function translateAgentText(value, isKannada) {
 
     // Payout title
     match = text.match(
-      /^(.+?) ಗೆ (₹[\d,]+) ದಾಸ್ತಾನು ಮರುಪೂರೈಕೆ ಹಣ ವರ್ಗಾವಣೆಯನ್ನು ನಿಗದಿಪಡಿಸಿ\.?$/i
-    );
+  /^(.+?) ಗೆ (₹[\d,]+) (?:ದಾಸ್ತಾನು ಮರುಪೂರೈಕೆ|ಸ್ಟಾಕ್ ಖರೀದಿ) ಹಣ ವರ್ಗಾವಣೆಯನ್ನು ನಿಗದಿಪಡಿಸಿ\.?$/i
+);
 
     if (match) {
       return `Schedule ${match[2]} restock transfer to ${match[1]}.`;
@@ -77,7 +98,7 @@ function translateAgentText(value, isKannada) {
     }
 
     if (/ದಾಸ್ತಾನು ಕೊರತೆಯನ್ನು ತಡೆಯಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ/i.test(text)) {
-      return 'Helps prevent inventory shortages.';
+      return 'Helps prevent stock shortages.';
     }
 
     // Report title
@@ -86,7 +107,7 @@ function translateAgentText(value, isKannada) {
     );
 
     if (match) {
-      return `Generate and archive the Python EOD tax and UPI reconciliation report for ${match[1]}.`;
+      return `Generate and archive the EOD tax and UPI reconciliation report for ${match[1]}.`;
     }
 
     // Report explanation
@@ -114,8 +135,8 @@ function translateAgentText(value, isKannada) {
       'ಹಣ ವರ್ಗಾವಣೆ': 'Payout',
       'ವರದಿ': 'Report',
       'ಮಾರ್ಕೆಟಿಂಗ್': 'Marketing',
-      'ದಾಸ್ತಾನು': 'Inventory',
-      'ದಾಸ್ತಾನು ನಿರ್ವಹಣೆ': 'Inventory Management',
+      'ದಾಸ್ತಾನು': 'Stock',
+      'ದಾಸ್ತಾನು ನಿರ್ವಹಣೆ': 'Stock Management',
       'ಗ್ರಾಹಕರು': 'Customers',
       'ಮಾರಾಟ': 'Sales',
       'AI ಕಾರ್ಯ': 'AI Action',
@@ -140,14 +161,23 @@ function translateAgentText(value, isKannada) {
       return `${match[1]} event(s)`;
     }
 
-    return text;
+    return cleanEnglishAgentText(text) || 'Business recommendation';
   }
 
   // KANNADA MODE
 
-  // Dynamic marketing title
+  // Dynamic marketing title — supports festival names
   match = text.match(
-    /^Send 10% (.+?) offer to (?:top )?(\d+) GPay & Paytm customer segments$/i
+    /^Send (?:a )?10% (.+?) offer to (?:the )?top (\d+) GPay and Paytm customer segments\.?$/i
+  );
+
+  if (match) {
+    return `ಟಾಪ್ ${match[2]} GPay ಮತ್ತು Paytm ಗ್ರಾಹಕ ವಿಭಾಗಗಳಿಗೆ 10% ${match[1]} ವಿಶೇಷ ರಿಯಾಯಿತಿಯನ್ನು ಕಳುಹಿಸಿ.`;
+  }
+
+  // Alternative marketing title format
+  match = text.match(
+    /^Send a 10% (.+?) offer to the top (\d+) GPay and Paytm customer segments\.?$/i
   );
 
   if (match) {
@@ -168,13 +198,22 @@ function translateAgentText(value, isKannada) {
     return `ಕಡಿಮೆ ಮಾರಾಟವಿರುವ ಸಮಯವಾದ ${match[1]} (${match[2]}) ನಲ್ಲಿ ಗ್ರಾಹಕರ ಖರೀದಿಯನ್ನು ಹೆಚ್ಚಿಸಲು ಈ ಸಲಹೆ ಸಹಾಯ ಮಾಡುತ್ತದೆ.`;
   }
 
-  // Dynamic payout title
+  // Alternative marketing rationale
   match = text.match(
-    /^Schedule (₹[\d,]+) restock transfer to (.+)$/i
+    /^This suggestion helps increase customer purchases during your slowest active window \((.+?) at (.+?)\)\.?$/i
   );
 
   if (match) {
-    return `${match[2]} ಗೆ ${match[1]} ದಾಸ್ತಾನು ಮರುಪೂರೈಕೆ ಹಣ ವರ್ಗಾವಣೆಯನ್ನು ನಿಗದಿಪಡಿಸಿ.`;
+    return `ಕಡಿಮೆ ಮಾರಾಟವಿರುವ ಸಮಯವಾದ ${match[1]} (${match[2]}) ನಲ್ಲಿ ಗ್ರಾಹಕರ ಖರೀದಿಯನ್ನು ಹೆಚ್ಚಿಸಲು ಈ ಸಲಹೆ ಸಹಾಯ ಮಾಡುತ್ತದೆ.`;
+  }
+
+  // Dynamic payout title — supports stock purchase and restock wording
+  match = text.match(
+    /^Schedule (₹[\d,]+) (?:restock|stock purchase) transfer to (.+)$/i
+  );
+
+  if (match) {
+    return `${match[2]} ಗೆ ${match[1]} ಸ್ಟಾಕ್ ಖರೀದಿ ಹಣ ವರ್ಗಾವಣೆಯನ್ನು ನಿಗದಿಪಡಿಸಿ.`;
   }
 
   // Payout rationale
@@ -195,24 +234,35 @@ function translateAgentText(value, isKannada) {
     return `ಲಭ್ಯವಿರುವ ಹಣದ ಒಳಹರಿವಿನ ಸುಮಾರು ${match[1]}% (${match[3]}) ಮಿತಿಯಲ್ಲಿ ಸುರಕ್ಷಿತವಾಗಿ ನಿಗದಿಪಡಿಸಲಾಗಿದೆ.`;
   }
 
+  // General payout rationale
   if (/^Safely capped at/i.test(text)) {
     return 'ಲಭ್ಯವಿರುವ ಹಣದ ಹರಿವನ್ನು ಆಧರಿಸಿ ಸುರಕ್ಷಿತ ಮಿತಿಯಲ್ಲಿ ನಿಗದಿಪಡಿಸಲಾಗಿದೆ.';
   }
 
-  // Payout impact
-  match = text.match(/^Prevents stockouts ahead of (.+)$/i);
-
-  if (match) {
-    return `${match[1]} ಮುನ್ನ ದಾಸ್ತಾನು ಕೊರತೆಯನ್ನು ತಡೆಯಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ.`;
+  if (/ಲಭ್ಯವಿರುವ ಹಣದ ಹರಿವನ್ನು ಆಧರಿಸಿ/i.test(text)) {
+    return 'ಲಭ್ಯವಿರುವ ಹಣದ ಹರಿವನ್ನು ಆಧರಿಸಿ ಸುರಕ್ಷಿತ ಮಿತಿಯಲ್ಲಿ ನಿಗದಿಪಡಿಸಲಾಗಿದೆ.';
   }
 
-  // Report title
+  // Payout impact — supports both older and newer wording
   match = text.match(
-    /^Generate & archive (?:Python )?EOD tax & UPI reconciliation for (.+)$/i
+    /^(?:Prevents stockouts ahead of|Helps prevent stock shortages ahead of) (.+)$/i
   );
 
   if (match) {
-    return `${match[1]} ದಿನಾಂಕದ ತೆರಿಗೆ ಮತ್ತು UPI ಹೊಂದಾಣಿಕೆಗಾಗಿ ದಿನಾಂತ್ಯದ ವರದಿಯನ್ನು ರಚಿಸಿ ಮತ್ತು ಸಂಗ್ರಹಿಸಿ.`;
+    return `${match[1]} ಹಬ್ಬದ ಮೊದಲು ಸರಕು ಕೊರತೆಯಾಗುವುದನ್ನು ತಡೆಯಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ.`;
+  }
+
+  if (/Helps prevent stock shortages/i.test(text)) {
+    return 'ಸರಕು ಕೊರತೆಯಾಗುವುದನ್ನು ತಡೆಯಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ.';
+  }
+
+  // Report title — supports daily and EOD formats
+  match = text.match(
+    /^Generate (?:&|and) archive (?:Python )?(?:EOD|daily) tax (?:&|and) UPI reconciliation for (.+)$/i
+  );
+
+  if (match) {
+    return `${match[1]} ದಿನಾಂಕದ ದೈನಂದಿನ ತೆರಿಗೆ ಮತ್ತು UPI ಹೊಂದಾಣಿಕೆ ವರದಿಯನ್ನು ಸಿದ್ಧಪಡಿಸಿ ಸಂಗ್ರಹಿಸಿ.`;
   }
 
   // Report explanation
@@ -286,7 +336,9 @@ function translateAgentText(value, isKannada) {
     return categoryTranslations[text.toUpperCase()];
   }
 
-  return text;
+  return isKannada
+    ? (cleanKannadaAgentText(text) || 'ವ್ಯಾಪಾರ ಸಲಹೆ')
+    : (cleanEnglishAgentText(text) || 'Business recommendation');
 }
 
 export default function ActionAgentPanel({
@@ -303,8 +355,9 @@ export default function ActionAgentPanel({
 
   const isKannada = uiLang === 'kn';
 
-  const translate = (text) =>
-    translateAgentText(text, isKannada);
+ const translate = (text) =>
+  translateAgentText(text, isKannada);
+
 
   const merchantLogs = (state.agentAuditLogs || []).filter(
     (log) =>

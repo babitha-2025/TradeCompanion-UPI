@@ -23,6 +23,13 @@ async function requestJson(url, options = {}) {
 
     const csrfData = await csrfRes.json().catch(() => ({}));
 
+    console.log('CSRF status:', csrfRes.status);
+console.log('CSRF response:', csrfData);
+console.log(
+  'CSRF cookies:',
+  document.cookie
+);
+
     if (!csrfRes.ok || !csrfData.csrfToken) {
       throw new Error(
         csrfData.error || 'Unable to obtain CSRF security token.'

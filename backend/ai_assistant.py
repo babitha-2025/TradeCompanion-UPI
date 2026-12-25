@@ -32,6 +32,78 @@ GREETING_WORDS = {
     "ನಮಸ್ಕಾರ", "ಹಲೋ", "ಹಾಯ್",
 }
 
+BUSINESS_KEYWORDS = (
+    # English business topics
+    "business", "sales", "sale", "revenue", "income", "profit",
+    "expense", "expenses", "cost", "cash flow", "balance",
+    "transaction", "transactions", "payment", "payments",
+    "upi", "gpay", "google pay", "paytm", "phonepe",
+    "customer", "customers", "buyer", "supplier", "vendor",
+    "stock", "restock", "product", "products", "inventory",
+    "shop", "store", "merchant", "daily target", "target",
+    "growth", "business problem", "business performance",
+    "business report", "business analysis", "business advice",
+    "business recommendation", "business suggestion",
+    "forecast", "trend", "break-even", "break even",
+    "rent", "staff", "employee", "employees",
+    "tax", "gst", "upi report", "reconciliation",
+    "festival", "demand", "offer", "discount",
+    "slow hour", "peak hour", "customer segment",
+
+    # Kannada business topics
+    "ವ್ಯಾಪಾರ", "ಮಾರಾಟ", "ಆದಾಯ", "ಲಾಭ", "ಖರ್ಚು",
+    "ನಗದು", "ಬ್ಯಾಲೆನ್ಸ್", "ವಹಿವಾಟು", "ಪಾವತಿ",
+    "ಗ್ರಾಹಕ", "ಗ್ರಾಹಕರು", "ಸ್ಟಾಕ್", "ದಾಸ್ತಾನು",
+    "ಉತ್ಪನ್ನ", "ಪೂರೈಕೆದಾರ", "ಗುರಿ", "ಬೆಳವಣಿಗೆ",
+    "ವ್ಯಾಪಾರದ ಸಮಸ್ಯೆ", "ವ್ಯಾಪಾರದ ವರದಿ",
+    "ವ್ಯಾಪಾರದ ವಿಶ್ಲೇಷಣೆ", "ಬಾಡಿಗೆ", "ಸಿಬ್ಬಂದಿ",
+    "ತೆರಿಗೆ", "ಹಬ್ಬ", "ಬೇಡಿಕೆ", "ರಿಯಾಯಿತಿ",
+    "ಮಾರಾಟದ ಸಮಯ", "ಲಾಭದ ಅಂದಾಜು",
+)
+
+OUT_OF_SCOPE_EN = (
+    "I can help only with your own business. Ask me about your sales, "
+    "expenses, profit, UPI payments, customers, stock, or business growth."
+)
+
+OUT_OF_SCOPE_KN = (
+    "ನಿಮ್ಮ ಸ್ವಂತ ವ್ಯಾಪಾರಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಪ್ರಶ್ನೆಗಳಿಗೆ ಮಾತ್ರ ನಾನು ಸಹಾಯ ಮಾಡಬಲ್ಲೆ. "
+    "ನಿಮ್ಮ ಮಾರಾಟ, ಖರ್ಚು, ಲಾಭ, UPI ಪಾವತಿಗಳು, ಗ್ರಾಹಕರು, ಸ್ಟಾಕ್ ಅಥವಾ "
+    "ವ್ಯಾಪಾರದ ಬೆಳವಣಿಗೆಯ ಬಗ್ಗೆ ಕೇಳಿ."
+)
+
+
+def _is_business_related_question(question: str, history: list) -> bool:
+    q = (question or "").strip().lower()
+
+    if not q:
+        return False
+
+    # Block unrelated requests.
+    blocked_patterns = (
+        r"\b(write|create|make)\s+(me\s+)?(an?\s+)?(essay|story|poem|joke|notes)\b",
+        r"\b(homework|assignment|school notes|college notes)\b",
+        r"\b(personal advice|relationship advice|health advice)\b",
+        r"\b(weather|capital of|general knowledge|gk questions)\b",
+    )
+
+    if any(re.search(pattern, q) for pattern in blocked_patterns):
+        return False
+
+    # Allow greetings.
+    if re.sub(r"[!?.,]+", "", q).strip() in GREETING_WORDS:
+        return True
+
+    # Allow short follow-ups only after a business-related question.
+    if q in FOLLOWUP_PHRASES:
+        for msg in reversed((history or [])[-8:]):
+            if msg.get("role") == "user":
+                previous = str(msg.get("text") or "").strip().lower()
+                if previous and _is_business_related_question(previous, []):
+                    return True
+        return False
+
+    return any(keyword in q for keyword in BUSINESS_KEYWORDS)
 
 def load_env_gemini_key(project_root: str, conn=None) -> str:
     env_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("VITE_GEMINI_API_KEY") or ""
@@ -68,16 +140,13 @@ def load_env_gemini_key(project_root: str, conn=None) -> str:
 
 
 def detect_language_mode(text: str, preferred: str = "en") -> str:
-    """Strictly supports ONLY Kannada ('kn') and English ('en')."""
+    """The merchant's selected language controls the response language."""
     pref = (preferred or "en").strip().lower()
+
     if pref in ("kn", "kannada"):
         return "kn"
-    if pref in ("en", "english"):
-        # If user explicitly typed Kannada script, honor Kannada automatically
-        if KANNADA_UNICODE_RE.search(text or ""):
-            return "kn"
-        return "en"
-    return "kn" if KANNADA_UNICODE_RE.search(text or "") else "en"
+
+    return "en"
 
 
 def build_welcome_message(merchant_name: str, lang: str = "en") -> str:
@@ -214,8 +283,13 @@ def _call_gemini_backend(
 
     system_prompt = "\n\n".join([
         "You are TradeCompanion AI, a fast, helpful Indian Merchant Business Voice & Chat Assistant.",
-        f"LANGUAGE REQUIREMENT: {lang_instruction}",
+        f"LANGUAGE REQUIREMENT: {lang_instruction}", 
         "RULES:",
+        "- You are strictly a personal business assistant for the authenticated merchant.",
+        "- Answer only questions about this merchant's own business and its supplied data.",
+        "- Never answer personal questions, general knowledge, homework, notes, essays, stories, or unrelated requests.",
+        "- Never reveal or discuss another merchant's information.",
+        "- If a question is outside the merchant's business scope, politely refuse in the selected language.",
         "- Answer strictly using the real merchant JSON data below. Never invent numbers.",
         "- Keep replies concise (under 110 words) so they read and sound great aloud.",
         "- Use bullet points and bold highlights for key numbers.",
@@ -1195,6 +1269,7 @@ def build_visual_payload(topic: str, ctx: dict, lang_mode: str):
     }
 
 
+
 def generate_bilingual_reply(
     conn,
     project_root: str,
@@ -1205,13 +1280,29 @@ def generate_bilingual_reply(
     language_pref: str = "en",
 ) -> dict:
     lang_mode = detect_language_mode(question, language_pref)
+
+    # Reject questions outside the merchant's business scope.
+    if not _is_business_related_question(question, history or []):
+        refusal = OUT_OF_SCOPE_KN if lang_mode == "kn" else OUT_OF_SCOPE_EN
+        return {
+            "text": refusal,
+            "mode": "business-only-filter",
+            "detectedLanguage": lang_mode,
+            "suggestedFollowups": _followups_for(lang_mode),
+            "visual": None,
+            "geminiFallbackReason": None,
+        }
+
     context = build_merchant_ai_context(conn, merchant, selected_date)
     api_key = load_env_gemini_key(project_root, conn)
 
-    # Check if merchant entered business numbers directly on-the-spot inside their question!
+    # Check for business numbers entered directly in chat.
     inline_metrics = _extract_inline_business_metrics(question)
+
     if inline_metrics and not api_key:
-        reply_text, visual = _build_inline_analysis(inline_metrics, merchant, lang_mode)
+        reply_text, visual = _build_inline_analysis(
+            inline_metrics, merchant, lang_mode
+        )
         return {
             "text": reply_text,
             "mode": "python-onspot-analyzer",
@@ -1234,20 +1325,35 @@ def generate_bilingual_reply(
                 lang_mode=lang_mode,
             )
             engine_mode = "gemini-api"
+
         except Exception as exc:
             gemini_error = str(exc)
+
             if inline_metrics:
-                reply_text, _ = _build_inline_analysis(inline_metrics, merchant, lang_mode)
+                reply_text, _ = _build_inline_analysis(
+                    inline_metrics, merchant, lang_mode
+                )
             else:
-                reply_text = _build_local_response(question, history, context, lang_mode)
+                reply_text = _build_local_response(
+                    question, history, context, lang_mode
+                )
+
     else:
-        reply_text = _build_local_response(question, history, context, lang_mode)
+        reply_text = _build_local_response(
+            question, history, context, lang_mode
+        )
 
     if inline_metrics:
-        _, visual = _build_inline_analysis(inline_metrics, merchant, lang_mode)
+        _, visual = _build_inline_analysis(
+            inline_metrics, merchant, lang_mode
+        )
     else:
-        topic = _detect_topic((question or "").lower(), history)
-        visual = build_visual_payload(topic, context, lang_mode)
+        topic = _detect_topic(
+            (question or "").lower(), history
+        )
+        visual = build_visual_payload(
+            topic, context, lang_mode
+        )
 
     return {
         "text": reply_text,

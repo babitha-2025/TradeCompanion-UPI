@@ -387,9 +387,9 @@ export function generateCashFlowAdvisory(dailyMetrics, multiDayTrends, merchant)
 
   if (dailyMetrics.netCashFlow > 0) {
     recommendations.push({
-      title: 'Inventory Restock Allocation',
+      title: 'Business Restock Allocation',
       amount: formatINR(restockBudget),
-      detail: `Set aside ~40% of today's ${formatINR(dailyMetrics.inflowTotal)} inflow (${formatINR(restockBudget)}) for fast-moving SKU replenishment.`,
+      detail: `Set aside ~40% of today's ${formatINR(dailyMetrics.inflowTotal)} inflow (${formatINR(restockBudget)}) for purchasing fast-selling products.`,
       tag: 'Working Capital',
     });
     recommendations.push({
